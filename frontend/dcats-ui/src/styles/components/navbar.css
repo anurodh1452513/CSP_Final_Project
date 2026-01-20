@@ -1,0 +1,49 @@
+/* Navbar uses theme variables from global.css */
+/* Default (light) theme styles */
+.MuiAppBar-root {
+  background-color: var(--background-paper) !important;
+  color: var(--text-primary) !important;
+  box-shadow: 0px 2px 4px rgba(0, 0, 0, 0.05) !important;
+  border-bottom: 1px solid var(--border-color) !important;
+}
+
+.MuiTypography-h6 a {
+  color: var(--text-primary);
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+.MuiButton-root {
+  color: var(--text-secondary) !important;
+  font-weight: 500;
+  text-transform: none !important;
+}
+
+.MuiButton-root:hover {
+  background-color: var(--hover-bg) !important;
+  color: var(--primary-color) !important;
+}
+
+.MuiButton-containedPrimary {
+  color: #FFFFFF !important;
+  background-color: var(--secondary-color) !important;
+}
+
+.MuiButton-containedPrimary:hover {
+  background-color: var(--secondary-hover) !important;
+}
+
+/* Footer Theme Adapters */
+.footer {
+  background-color: var(--background-paper) !important;
+  border-top: 1px solid var(--border-color) !important;
+  color: var(--text-secondary) !important;
+}
+
+.footer-link {
+  color: var(--text-muted) !important;
+}
+
+.footer-link:hover {
+  color: var(--primary-color) !important;
+}

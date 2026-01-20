@@ -1,0 +1,177 @@
+:root {
+    /* Backgrounds - Ethereal Light */
+    --bg-body: #F1F5F9;
+    --background-default: #F1F5F9;
+    --background-paper: #FFFFFF;
+    --card-bg: rgba(255, 255, 255, 0.8);
+    --card-hover: rgba(255, 255, 255, 1);
+    --nav-bg: rgba(255, 255, 255, 0.8);
+    --nav-border: rgba(0, 0, 0, 0.05);
+    --footer-bg: #FFFFFF;
+
+    /* Text Colors */
+    --text-primary: #0F172A;
+    --text-secondary: #475569;
+    --text-muted: #94A3B8;
+
+    /* Primary & Accents - Professional Sky */
+    --primary-color: #0284C7;
+    --primary-hover: #0369A1;
+    --accent-blue: #0EA5E9;
+    --accent-cyan: #06B6D4;
+    --accent-violet: #6366F1;
+
+    /* Status */
+    --success: #10B981;
+    --success-bg: rgba(16, 185, 129, 0.1);
+    --error: #EF4444;
+    --error-bg: rgba(239, 68, 68, 0.1);
+    --warning: #F59E0B;
+    --warning-bg: rgba(245, 158, 11, 0.1);
+    --info: #0EA5E9;
+    --info-bg: rgba(14, 165, 233, 0.1);
+
+    /* Borders & Glass */
+    --border-color: rgba(226, 232, 240, 0.8);
+    --divider: rgba(0, 0, 0, 0.05);
+    --glass-blur: blur(12px);
+
+    /* Gradients */
+    --grad-primary: linear-gradient(135deg, #0284C7 0%, #6366F1 100%);
+    --grad-surface: linear-gradient(180deg, #FFFFFF 0%, #F1F5F9 100%);
+
+    /* Shadows - Soft & Deep */
+    --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.05);
+    --shadow-md: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+    --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.05);
+
+    --transition-fast: 0.2s ease;
+    --transition-medium: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.dark-theme {
+    /* Backgrounds - Deep Space */
+    --bg-body: #020617;
+    --background-default: #020617;
+    --background-paper: #0F172A;
+    --card-bg: rgba(15, 23, 42, 0.6);
+    --card-hover: rgba(30, 41, 59, 0.8);
+    --nav-bg: rgba(2, 6, 23, 0.7);
+    --nav-border: rgba(6, 182, 212, 0.2);
+    --footer-bg: #020617;
+
+    /* Text Colors */
+    --text-primary: #F8FAFC;
+    --text-secondary: #94A3B8;
+    --text-muted: #64748B;
+
+    /* Primary & Accents - Cyber Neon */
+    --primary-color: #06B6D4;
+    --primary-hover: #22D3EE;
+    --accent-blue: #3B82F6;
+    --accent-cyan: #06B6D4;
+    --accent-violet: #818CF8;
+
+    /* Status - Enhanced for Dark Mode */
+    --success: #10B981;
+    --success-bg: rgba(16, 185, 129, 0.15);
+    --error: #F87171;
+    --error-bg: rgba(248, 113, 113, 0.15);
+    --warning: #FBBF24;
+    --warning-bg: rgba(251, 191, 36, 0.15);
+    --info: #38BDF8;
+    --info-bg: rgba(56, 189, 248, 0.15);
+
+    /* Borders & Glass */
+    --border-color: rgba(30, 41, 59, 0.7);
+    --divider: rgba(255, 255, 255, 0.05);
+    --glass-blur: blur(20px);
+
+    /* Shadows - Glow Style */
+    --shadow-sm: 0 4px 6px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 12px 24px rgba(0, 0, 0, 0.4);
+    --shadow-lg: 0 20px 40px rgba(0, 0, 0, 0.5);
+}
+
+/* Global Behavioral Smoothness */
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    background-color: var(--bg-body);
+    color: var(--text-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    margin: 0;
+    padding: 0;
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Customized Scrollbar for Cyber Aesthetic */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--bg-body);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--accent-blue);
+}
+
+/* Special Scrollbar for Intelligence Feed - Always Visible on Side */
+.custom-scrollbar::-webkit-scrollbar {
+    width: 8px !important;
+    display: block !important;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.05);
+    border-radius: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background: var(--primary-color);
+    border-radius: 4px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+}
+
+.dark-theme .custom-scrollbar::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.02);
+}
+
+/* Animations */
+@keyframes slideInUp {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.intel-card {
+    animation: slideInUp 0.3s ease-out forwards;
+}
+
+/* Theme Utilities */
+.light-theme {
+    background-color: #F8FAFC;
+    color: #1E293B;
+}
+
+.dark-theme {
+    background-color: #020617;
+    color: #F8FAFC;
+}

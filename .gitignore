@@ -1,0 +1,22 @@
+# Python temporary files
+__pycache__/
+*.py[cod]
+
+# Virtual Environments (where you install libraries)
+venv/
+env/
+.venv/
+
+# Secrets and Keys (NEVER UPLOAD THESE)
+.env
+.env.local
+config.py
+secrets.json
+api_keys.txt
+
+# Editor settings
+.vscode/
+.idea/
+
+# Windows system files
+Thumbs.db
