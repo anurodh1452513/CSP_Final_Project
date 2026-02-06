@@ -68,11 +68,15 @@ class ContentComparisonEngine:
             # Calculate spectral correlation
             corr = np.corrcoef(fft1[:length//2], fft2[:length//2])[0, 1]
             
+            # PPO-2.0 Binary System: MATCH = AUTHENTIC, anything else = AI_GENERATED
             return {
                 'status': 'success',
                 'spectral_similarity': round(corr * 100, 2),
-                'status_verdict': 'MATCH' if corr > 0.95 else ('SUSPICIOUS' if corr > 0.7 else 'ALTERED'),
+                'status_verdict': 'MATCH' if corr > 0.95 else 'ALTERED',  # Binary: MATCH or ALTERED (no SUSPICIOUS)
                 'note': 'Correlation calculated via spectral FFT peak analysis.'
             }
         except Exception as e:
             return {'status': 'error', 'message': f"Audio analysis failed (WAV only): {str(e)}"}
+
+
+

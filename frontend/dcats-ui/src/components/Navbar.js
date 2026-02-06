@@ -1,7 +1,12 @@
-import React, { useContext } from 'react';
-import { AppBar, Toolbar, Button, Box, Menu, MenuItem } from '@mui/material';
+import React, { useContext, useState } from 'react';
+import { AppBar, Toolbar, Button, Box, Menu, MenuItem, IconButton, Tooltip } from '@mui/material';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
+import { ThemeContext } from '../context/ThemeContext';
+import { motion, AnimatePresence } from 'framer-motion';
+import { prefetchRoute } from '../routeConfig';
+
+// Icons
 import AccountCircle from '@mui/icons-material/AccountCircle';
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import SearchIcon from '@mui/icons-material/Search';
@@ -13,18 +18,15 @@ import AdminPanelSettings from '@mui/icons-material/AdminPanelSettings';
 import Brightness4Icon from '@mui/icons-material/Brightness4';
 import Brightness7Icon from '@mui/icons-material/Brightness7';
 import Shield from '@mui/icons-material/Shield';
-import { IconButton, Tooltip } from '@mui/material';
-import { ThemeContext } from '../context/ThemeContext';
-import { motion, AnimatePresence } from 'framer-motion';
+
 import Logo from './Logo';
 
-
 const Navbar = () => {
-    const { user, role, logout } = useContext(AuthContext);
+    const { user, role, logout, loading } = useContext(AuthContext);
     const { darkMode, toggleTheme } = useContext(ThemeContext);
     const navigate = useNavigate();
     const location = useLocation();
-    const [anchorEl, setAnchorEl] = React.useState(null);
+    const [anchorEl, setAnchorEl] = useState(null);
 
     const isActive = (path) => {
         return location.pathname === path ? { color: 'var(--primary-color)', background: 'var(--card-hover)' } : { color: 'inherit' };
@@ -56,74 +58,111 @@ const Navbar = () => {
                 <Link to="/" style={{ textDecoration: 'none' }}>
                     <Logo variant="full" />
                 </Link>
-                <Box sx={{ flexGrow: 1 }} /> {/* Spacer to push nav items to right if needed, or keep existing layout */}
+                <Box sx={{ flexGrow: 1 }} />
 
 
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Button component={Link} to="/" startIcon={<HomeIcon />} sx={{ ...isActive('/'), fontWeight: 700, px: 2, borderRadius: '12px', color: 'var(--text-primary)' }}>Home</Button>
-                    <Button component={Link} to="/about" startIcon={<InfoIcon />} sx={{ ...isActive('/about'), fontWeight: 700, px: 2, borderRadius: '12px', color: 'var(--text-primary)' }}>About</Button>
+                    <Button
+                        component={Link} to="/"
+                        onMouseEnter={() => prefetchRoute('Home')}
+                        startIcon={<HomeIcon />}
+                        sx={{ ...isActive('/'), fontWeight: 700, px: 2, borderRadius: '12px', color: 'var(--text-primary)' }}
+                    >Home</Button>
+                    <Button
+                        component={Link} to="/about"
+                        onMouseEnter={() => prefetchRoute('About')}
+                        startIcon={<InfoIcon />}
+                        sx={{ ...isActive('/about'), fontWeight: 700, px: 2, borderRadius: '12px', color: 'var(--text-primary)' }}
+                    >About</Button>
                     {user && (
                         <>
-                            <Button component={Link} to="/scan" startIcon={<SearchIcon />} sx={{ ...isActive('/scan'), fontWeight: 700, px: 2, borderRadius: '12px', color: 'var(--text-primary)' }}>Scan</Button>
-                            <Button component={Link} to="/dashboard" startIcon={<DashboardIcon />} sx={{ ...isActive('/dashboard'), fontWeight: 700, px: 2, borderRadius: '12px', color: 'var(--text-primary)' }}>Dashboard</Button>
+                            <Button
+                                component={Link} to="/scan"
+                                onMouseEnter={() => prefetchRoute('Scan')}
+                                startIcon={<SearchIcon />}
+                                sx={{ ...isActive('/scan'), fontWeight: 700, px: 2, borderRadius: '12px', color: 'var(--text-primary)' }}
+                            >Scan</Button>
+                            <Button
+                                component={Link} to="/dashboard"
+                                onMouseEnter={() => prefetchRoute('Dashboard')}
+                                startIcon={<DashboardIcon />}
+                                sx={{ ...isActive('/dashboard'), fontWeight: 700, px: 2, borderRadius: '12px', color: 'var(--text-primary)' }}
+                            >Dashboard</Button>
                             {(role === 'INVESTIGATOR' || role === 'ADMIN') && (
-                                <Button component={Link} to="/cases" startIcon={<FolderOpen />} sx={{ ...isActive('/cases'), fontWeight: 700, px: 2, borderRadius: '12px', color: 'var(--text-primary)' }}>Cases</Button>
+                                <Button
+                                    component={Link} to="/cases"
+                                    onMouseEnter={() => prefetchRoute('Cases')}
+                                    startIcon={<FolderOpen />}
+                                    sx={{ ...isActive('/cases'), fontWeight: 700, px: 2, borderRadius: '12px', color: 'var(--text-primary)' }}
+                                >Cases</Button>
                             )}
-                            <Button component={Link} to="/reports" startIcon={<Description />} sx={{ ...isActive('/reports'), fontWeight: 700, px: 2, borderRadius: '12px', color: 'var(--text-primary)' }}>Reports</Button>
+                            <Button
+                                component={Link} to="/reports"
+                                onMouseEnter={() => prefetchRoute('Reports')}
+                                startIcon={<Description />}
+                                sx={{ ...isActive('/reports'), fontWeight: 700, px: 2, borderRadius: '12px', color: 'var(--text-primary)' }}
+                            >Reports</Button>
                             {role === 'ADMIN' && (
-                                <Button component={Link} to="/admin" startIcon={<AdminPanelSettings />} sx={{ ...isActive('/admin'), fontWeight: 700, px: 2, borderRadius: '12px', color: 'var(--text-primary)' }}>Admin</Button>
+                                <Button
+                                    component={Link} to="/admin"
+                                    onMouseEnter={() => prefetchRoute('AdminPanel')}
+                                    startIcon={<AdminPanelSettings />}
+                                    sx={{ ...isActive('/admin'), fontWeight: 700, px: 2, borderRadius: '12px', color: 'var(--text-primary)' }}
+                                >Admin</Button>
                             )}
                         </>
                     )}
 
-                    {!user ? (
-                        <Box sx={{ display: 'flex', alignItems: 'center', ml: 2 }}>
-                            <Button component={Link} to="/login" sx={{ fontWeight: 700, color: 'var(--text-primary)' }}>Login</Button>
-                            <Button variant="contained" component={Link} to="/signup" sx={{ ml: 1, bgcolor: 'var(--primary-color)', '&:hover': { bgcolor: 'var(--primary-hover)' }, fontWeight: 700, borderRadius: '12px', boxShadow: '0 4px 12px var(--shadow-sm)' }}>Sign Up</Button>
-                        </Box>
-                    ) : (
-                        <Box sx={{ display: 'flex', alignItems: 'center', ml: 2 }}>
-                            <Button
-                                size="large"
-                                aria-label="account of current user"
-                                aria-controls="menu-appbar"
-                                aria-haspopup="true"
-                                onClick={handleMenu}
-                                color="inherit"
-                                startIcon={<AccountCircle />}
-                                sx={{ fontWeight: 700, textTransform: 'none', color: 'var(--text-primary)' }}
-                            >
-                                {user.username}
-                                {user && (user.role === 'USER' || user.role === 'INVESTIGATOR') && (
-                                    <Tooltip title={user.two_factor_enabled ? "2FA Protected" : "2FA Recommended"}>
-                                        <Shield sx={{ ml: 1, fontSize: 18, color: user.two_factor_enabled ? '#10B981' : '#F97316' }} />
-                                    </Tooltip>
-                                )}
-                            </Button>
-                            <Menu
-                                id="menu-appbar"
-                                anchorEl={anchorEl}
-                                anchorOrigin={{
-                                    vertical: 'bottom',
-                                    horizontal: 'right',
-                                }}
-                                keepMounted
-                                transformOrigin={{
-                                    vertical: 'top',
-                                    horizontal: 'right',
-                                }}
-                                open={Boolean(anchorEl)}
-                                onClose={handleClose}
-                                PaperProps={{
-                                    sx: { mt: 1, bgcolor: 'var(--background-paper)', color: 'var(--text-primary)', border: `1px solid var(--border-color)`, boxShadow: 'var(--shadow-md)' }
-                                }}
-                            >
-                                {role === 'ADMIN' && (
-                                    <MenuItem onClick={() => { handleClose(); navigate('/security'); }}>Security</MenuItem>
-                                )}
-                                <MenuItem onClick={handleLogout} sx={{ color: '#F87171' }}>Logout</MenuItem>
-                            </Menu>
-                        </Box>
+                    {!loading && (
+                        !user ? (
+                            <Box sx={{ display: 'flex', alignItems: 'center', ml: 2 }}>
+                                <Button component={Link} to="/login" sx={{ fontWeight: 700, color: 'var(--text-primary)' }}>Login</Button>
+                                <Button variant="contained" component={Link} to="/signup" sx={{ ml: 1, bgcolor: 'var(--primary-color)', '&:hover': { bgcolor: 'var(--primary-hover)' }, fontWeight: 700, borderRadius: '12px', boxShadow: '0 4px 12px var(--shadow-sm)' }}>Sign Up</Button>
+                            </Box>
+                        ) : (
+                            <Box sx={{ display: 'flex', alignItems: 'center', ml: 2 }}>
+                                <Button
+                                    size="large"
+                                    aria-label="account of current user"
+                                    aria-controls="menu-appbar"
+                                    aria-haspopup="true"
+                                    onClick={handleMenu}
+                                    color="inherit"
+                                    startIcon={<AccountCircle />}
+                                    sx={{ fontWeight: 700, textTransform: 'none', color: 'var(--text-primary)' }}
+                                >
+                                    {user.username}
+                                    {user && (user.role === 'USER' || user.role === 'INVESTIGATOR') && (
+                                        <Tooltip title={user.two_factor_enabled ? "2FA Protected" : "2FA Recommended"}>
+                                            <Shield sx={{ ml: 1, fontSize: 18, color: user.two_factor_enabled ? '#10B981' : '#F97316' }} />
+                                        </Tooltip>
+                                    )}
+                                </Button>
+                                <Menu
+                                    id="menu-appbar"
+                                    anchorEl={anchorEl}
+                                    anchorOrigin={{
+                                        vertical: 'bottom',
+                                        horizontal: 'right',
+                                    }}
+                                    keepMounted
+                                    transformOrigin={{
+                                        vertical: 'top',
+                                        horizontal: 'right',
+                                    }}
+                                    open={Boolean(anchorEl)}
+                                    onClose={handleClose}
+                                    PaperProps={{
+                                        sx: { mt: 1, bgcolor: 'var(--background-paper)', color: 'var(--text-primary)', border: `1px solid var(--border-color)`, boxShadow: 'var(--shadow-md)' }
+                                    }}
+                                >
+                                    {role === 'ADMIN' && (
+                                        <MenuItem onClick={() => { handleClose(); navigate('/security'); }}>Security</MenuItem>
+                                    )}
+                                    <MenuItem onClick={handleLogout} sx={{ color: '#F87171' }}>Logout</MenuItem>
+                                </Menu>
+                            </Box>
+                        )
                     )}
 
                     <Tooltip title={`Switch to ${darkMode ? 'Light' : 'Dark'} Mode`}>

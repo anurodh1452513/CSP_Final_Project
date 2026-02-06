@@ -1,3 +1,5 @@
+# type: ignore
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.backends import ModelBackend
 
@@ -8,10 +10,15 @@ class EmailBackend(ModelBackend):
         # 'username' argument will contain the email 
         # if the user enters it in the username field
         try:
-            user = User.objects.get(email=username)
-        except User.DoesNotExist:
+            # Use filter().first() instead of get() to handle cases where 
+            # multiple users might have been created with the same email
+            user = User.objects.filter(email=username).first()
+        except Exception:
             return None
         
-        if user.check_password(password) and self.user_can_authenticate(user):
+        if user and user.check_password(password or "") and self.user_can_authenticate(user):
             return user
         return None
+
+
+

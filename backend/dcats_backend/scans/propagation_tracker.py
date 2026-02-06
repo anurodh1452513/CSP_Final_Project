@@ -339,3 +339,31 @@ def generate_propagation_timeline(scan_results):
             'end': events[-1]['timestamp'] if events else None
         }
     }
+
+
+# ==========================================
+# FORENSIC STUB FUNCTIONS (Academic Prototype)
+# ==========================================
+
+def track_propagation(content_hash):
+    """
+    Forensic Stub: Public-Only Propagation Tracking
+    This function simulates content propagation tracking.
+    Real implementation would query public APIs only (respects privacy).
+    
+    Args:
+        content_hash: Hash of the content to track
+        
+    Returns:
+        dict: Propagation tracking results
+    """
+    return {
+        "content_hash": content_hash,
+        "public_sources": [],
+        "timeline": [],
+        "status": "not_available",
+        "note": "Private platform propagation cannot be accessed - only public data allowed"
+    }
+
+
+

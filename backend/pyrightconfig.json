@@ -1,0 +1,7 @@
+{
+  "include": ["."],
+  "exclude": ["node_modules", ".venv", "__pycache__"],
+  "pythonVersion": "3.9",
+  "pythonPath": "./dcats_backend",
+  "typeCheckingMode": "standard"
+}

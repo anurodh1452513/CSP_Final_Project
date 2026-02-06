@@ -1,0 +1,294 @@
+/* DetailedVerdictDisplay.css */
+
+.detailed-verdict-container {
+  animation: fadeIn 0.3s ease-in;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Verdict header styles */
+.detailed-verdict-container .verdict-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px;
+  gap: 20px;
+}
+
+/* Evidence cards */
+.detailed-verdict-container .evidence-card {
+  border-radius: 8px;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.detailed-verdict-container .evidence-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+/* AI evidence styling (red theme) */
+.detailed-verdict-container .ai-evidence-card {
+  border-left: 4px solid #DC2626;
+  background-color: #FEE2E2;
+}
+
+/* Authentic evidence styling (green theme) */
+.detailed-verdict-container .authentic-evidence-card {
+  border-left: 4px solid #10B981;
+  background-color: #F0FDF4;
+}
+
+/* Metadata context styling (blue theme) */
+.detailed-verdict-container .context-card {
+  border-left: 4px solid #6366F1;
+  background-color: #F0F9FF;
+}
+
+/* Detection method chips */
+.detailed-verdict-container .detection-chip {
+  margin: 4px;
+  font-size: 0.875rem;
+}
+
+/* Confidence display */
+.detailed-verdict-container .confidence-display {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.detailed-verdict-container .confidence-bar {
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background-color: #E5E7EB;
+  margin: 8px 0;
+}
+
+.detailed-verdict-container .confidence-bar-fill {
+  height: 100%;
+  transition: width 0.3s ease;
+  border-radius: 4px;
+}
+
+.detailed-verdict-container .confidence-bar-fill.high {
+  background: linear-gradient(90deg, #10B981, #059669);
+}
+
+.detailed-verdict-container .confidence-bar-fill.medium {
+  background: linear-gradient(90deg, #F59E0B, #D97706);
+}
+
+.detailed-verdict-container .confidence-bar-fill.low {
+  background: linear-gradient(90deg, #DC2626, #991B1B);
+}
+
+/* Alert styling */
+.detailed-verdict-container .alert-container {
+  border-radius: 8px;
+  margin: 16px 0;
+  padding: 12px 16px;
+}
+
+.detailed-verdict-container .alert-ai {
+  background-color: #FEE2E2;
+  border-left: 4px solid #DC2626;
+  color: #991B1B;
+}
+
+.detailed-verdict-container .alert-authentic {
+  background-color: #F0FDF4;
+  border-left: 4px solid #10B981;
+  color: #065F46;
+}
+
+.detailed-verdict-container .alert-warning {
+  background-color: #FEF3C7;
+  border-left: 4px solid #F59E0B;
+  color: #92400E;
+}
+
+.detailed-verdict-container .alert-info {
+  background-color: #DBEAFE;
+  border-left: 4px solid #3B82F6;
+  color: #1E3A8A;
+}
+
+/* Evidence list styling */
+.detailed-verdict-container .evidence-list {
+  margin: 12px 0;
+  padding-left: 20px;
+}
+
+.detailed-verdict-container .evidence-list li {
+  margin: 6px 0;
+  line-height: 1.5;
+}
+
+.detailed-verdict-container .evidence-item {
+  padding: 12px;
+  border-left: 3px solid #3B82F6;
+  background-color: #FFFBEB;
+  border-radius: 4px;
+  margin: 8px 0;
+}
+
+/* Accordion styling */
+.detailed-verdict-container .accordion-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.detailed-verdict-container .accordion-header svg {
+  font-size: 1.25rem;
+}
+
+/* Table styling */
+.detailed-verdict-container .forensic-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 16px;
+}
+
+.detailed-verdict-container .forensic-table thead {
+  background-color: #F3F4F6;
+  border-bottom: 2px solid #E5E7EB;
+}
+
+.detailed-verdict-container .forensic-table th {
+  padding: 12px 16px;
+  text-align: left;
+  font-weight: 600;
+  color: #374151;
+}
+
+.detailed-verdict-container .forensic-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid #E5E7EB;
+}
+
+.detailed-verdict-container .forensic-table tr:hover {
+  background-color: #F9FAFB;
+}
+
+/* Badge styling for markers */
+.detailed-verdict-container .marker-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  margin: 4px;
+}
+
+.detailed-verdict-container .marker-found {
+  background-color: #D1FAE5;
+  color: #065F46;
+}
+
+.detailed-verdict-container .marker-not-found {
+  background-color: #F3F4F6;
+  color: #6B7280;
+}
+
+/* Timestamp styling */
+.detailed-verdict-container .timestamp {
+  font-size: 0.875rem;
+  color: #6B7280;
+  margin-top: 8px;
+}
+
+/* Icon styling */
+.detailed-verdict-container .verdict-icon {
+  font-size: 2rem;
+  display: flex;
+  align-items: center;
+}
+
+.detailed-verdict-container .verdict-icon.ai {
+  color: #DC2626;
+}
+
+.detailed-verdict-container .verdict-icon.authentic {
+  color: #10B981;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .detailed-verdict-container .verdict-header {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .detailed-verdict-container .forensic-table {
+    font-size: 0.875rem;
+  }
+
+  .detailed-verdict-container .forensic-table th,
+  .detailed-verdict-container .forensic-table td {
+    padding: 8px 12px;
+  }
+
+  .detailed-verdict-container .evidence-card {
+    margin-bottom: 16px;
+  }
+}
+
+/* Print styling */
+@media print {
+  .detailed-verdict-container {
+    background-color: white;
+    page-break-inside: avoid;
+  }
+
+  .detailed-verdict-container * {
+    page-break-inside: avoid;
+  }
+
+  .detailed-verdict-container .alert-container {
+    border: 2px solid black;
+  }
+}
+
+/* Loading state */
+.detailed-verdict-container.loading {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* Success state */
+.detailed-verdict-container.success .verdict-icon {
+  animation: slideIn 0.5s ease;
+}
+
+@keyframes slideIn {
+  from {
+    transform: translateX(-20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+/* Error state */
+.detailed-verdict-container.error {
+  border: 2px solid #DC2626;
+  border-radius: 8px;
+  padding: 16px;
+  background-color: #FEE2E2;
+}

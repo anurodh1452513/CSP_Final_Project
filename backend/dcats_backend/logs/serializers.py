@@ -145,3 +145,6 @@ class LoginLogSerializer(serializers.ModelSerializer):
             details.pop('user_agent', None)
             return details
         return {}
+
+
+

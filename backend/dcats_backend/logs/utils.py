@@ -111,3 +111,6 @@ def log_logout(user, request):
     )
     
     return audit_log
+
+
+

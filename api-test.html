@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>DCATS API Diagnostic</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; background: #1a1a1a; color: #fff; }
+        .success { color: #4caf50; }
+        .error { color: #f44336; }
+        .log { background: #000; padding: 10px; border-radius: 4px; font-family: monospace; white-space: pre-wrap; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <h1>API Diagnostic Tool</h1>
+    <button onclick="testConnection()">Test API Connection (POST /api/token/)</button>
+    <div id="status"></div>
+    <div id="log" class="log">Ready...</div>
+
+    <script>
+        async function testConnection() {
+            const logElement = document.getElementById('log');
+            const statusElement = document.getElementById('status');
+            logElement.textContent = "Starting test...\n";
+            
+            try {
+                logElement.textContent += "Sending POST request to http://127.0.0.1:8000/api/token/ ...\n";
+                const response = await fetch('http://127.0.0.1:8000/api/token/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: 'test@example.com', password: 'test' })
+                });
+                
+                logElement.textContent += `Response Status: ${response.status} ${response.statusText}\n`;
+                const data = await response.json();
+                logElement.textContent += `Response Data: ${JSON.stringify(data, null, 2)}\n`;
+                
+                if (response.ok || response.status === 401) {
+                    statusElement.innerHTML = "<h2 class='success'>SUCCESS: Server is reachable!</h2>";
+                } else {
+                    statusElement.innerHTML = `<h2 class='error'>SERVER ERROR: ${response.status}</h2>`;
+                }
+            } catch (err) {
+                logElement.textContent += `FATAL ERROR: ${err.message}\n`;
+                logElement.textContent += `Stack: ${err.stack}\n`;
+                statusElement.innerHTML = "<h2 class='error'>FAILURE: Could not reach server.</h2>";
+            }
+        }
+    </script>
+</body>
+</html>

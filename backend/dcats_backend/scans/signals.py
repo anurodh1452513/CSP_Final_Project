@@ -34,3 +34,6 @@ def log_user_login_failed(sender, credentials, request, **kwargs):
         ip_address=ip if ip != 'Unknown IP' else None,
         level='WARNING'
     )
+
+
+

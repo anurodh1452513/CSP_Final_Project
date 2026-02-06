@@ -10,3 +10,6 @@ router.register(r'', ScanViewSet, basename='scan')
 urlpatterns = [
     path('', include(router.urls)),
 ]
+
+
+

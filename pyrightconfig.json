@@ -1,0 +1,15 @@
+{
+  "typeCheckingMode": "basic",
+  "pythonPath": ".",
+  "pythonVersion": "3.10",
+  "include": ["."],
+  "exclude": [".venv", "node_modules", "__pycache__"],
+  "reportMissingImports": false,
+  "reportMissingTypeStubs": false,
+  "reportUnusedImport": false,
+  "reportGeneralTypeIssues": false,
+  "reportOptionalMemberAccess": false,
+  "reportOptionalSubscript": false,
+  "extraPaths": ["./backend/dcats_backend"],
+  "venvPath": "./.venv"
+}

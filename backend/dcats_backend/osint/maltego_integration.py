@@ -110,11 +110,14 @@ class EntityMapper:
         )
         
         # Extract domain/URL information
+        # Predefine domain_id so it's always bound for static analysis
+        domain_id = None
+        
         if url:
             from urllib.parse import urlparse
             parsed = urlparse(url)
             domain = parsed.netloc
-            
+
             if domain:
                 domain_id = graph.add_node(
                     'domain',
@@ -206,7 +209,7 @@ class EntityMapper:
                 }
             )
             
-            if url:
+            if url and domain_id:
                 graph.add_edge(domain_id, ip_id, 'resolves_to')
             else:
                 graph.add_edge(content_id, ip_id, 'hosted_on_ip')
@@ -289,3 +292,31 @@ def generate_investigation_graph(scan_results, url=None):
             'status': 'error',
             'message': f'Graph generation error: {str(e)}'
         }
+
+
+# ==========================================
+# OSINT STUB FUNCTIONS (Academic Prototype)
+# ==========================================
+
+def get_domain_info(domain):
+    """
+    OSINT Stub: Maltego Domain Information
+    This function simulates domain entity relationship mapping.
+    Real implementation requires Maltego Enterprise license.
+    
+    Args:
+        domain: Domain name to investigate
+        
+    Returns:
+        dict: Domain information with entities and relationships
+    """
+    return {
+        "domain": domain,
+        "entities_found": [],
+        "relationships": [],
+        "status": "stub",
+        "note": "Maltego API requires enterprise license - not included in academic prototype"
+    }
+
+
+

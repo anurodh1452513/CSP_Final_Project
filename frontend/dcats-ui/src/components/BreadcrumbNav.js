@@ -3,10 +3,12 @@ import { Breadcrumbs, Link, Typography, Box } from '@mui/material';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { Home } from '@mui/icons-material';
 import { ThemeContext } from '../context/ThemeContext';
+import { AuthContext } from '../context/AuthContext';
 
 const BreadcrumbNav = () => {
     const location = useLocation();
     const { darkMode } = useContext(ThemeContext);
+    const { loading } = useContext(AuthContext);
     const pathnames = location.pathname.split('/').filter((x) => x);
 
     // Breadcrumb Mapping for Pretty Names
@@ -31,7 +33,7 @@ const BreadcrumbNav = () => {
         return breadcrumbNameMap[value.toLowerCase()] || value.charAt(0).toUpperCase() + value.slice(1).replace(/-/g, ' ');
     };
 
-    if (location.pathname === '/' || location.pathname === '/login' || location.pathname === '/signup') {
+    if (loading || location.pathname === '/' || location.pathname === '/login' || location.pathname === '/signup') {
         return null;
     }
 

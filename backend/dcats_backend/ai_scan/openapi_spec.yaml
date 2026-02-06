@@ -1,0 +1,106 @@
+openapi: 3.0.3
+info:
+  title: Unified Content Origin Analysis API
+  version: "1.0.0"
+  description: |
+    Collects forensic signals for AI-generated vs real content.
+    Final verdict determined by DCATS rules (PPO-2.0).
+servers:
+  - url: /v1
+
+paths:
+  /analyze:
+    post:
+      summary: Analyze content origin (AI vs Non-AI)
+      operationId: analyzeContent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnalysisRequest'
+      responses:
+        '200':
+          description: Analysis completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisResponse'
+
+components:
+  schemas:
+    AnalysisRequest:
+      type: object
+      required: [content_type, source]
+      properties:
+        content_type:
+          type: string
+          enum: [image, video, document, text]
+        source:
+          type: object
+          properties:
+            url:
+              type: string
+              format: uri
+            base64:
+              type: string
+            text:
+              type: string
+        analysis:
+          type: object
+          properties:
+            models:
+              type: array
+              items:
+                type: string
+            extract_metadata:
+              type: boolean
+              default: true
+            check_c2pa:
+              type: boolean
+              default: true
+            check_watermarks:
+              type: boolean
+              default: true
+            neural_analysis:
+              type: boolean
+              default: true
+        context:
+          type: object
+          properties:
+            filename:
+              type: string
+            mime_type:
+              type: string
+            language:
+              type: string
+            claimed_origin:
+              type: string
+              enum: [real, ai, unknown]
+
+    AnalysisResponse:
+      type: object
+      properties:
+        signals:
+          type: object
+          properties:
+            c2pa_ai_claim:
+              type: boolean
+            cryptographic_provenance:
+              type: boolean
+            ai_watermark_detected:
+              type: boolean
+            neural_score:
+              type: number
+              format: float
+              minimum: 0
+              maximum: 1
+            metadata_present:
+              type: boolean
+            verified_camera_pipeline:
+              type: boolean
+        dcats_verdict:
+          type: string
+          enum: [AI_GENERATED, AUTHENTIC]
+        reasoning:
+          type: string

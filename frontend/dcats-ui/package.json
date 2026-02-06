@@ -20,6 +20,8 @@
     "react": "^19.2.3",
     "react-chartjs-2": "^5.3.1",
     "react-dom": "^19.2.3",
+    "react-force-graph": "^1.48.1",
+    "react-force-graph-2d": "^1.29.0",
     "react-leaflet": "^5.0.0",
     "react-leaflet-heatmap-layer": "^2.0.0",
     "react-router-dom": "^6.30.2",
@@ -29,8 +31,8 @@
     "web-vitals": "^2.1.4"
   },
   "scripts": {
-    "start": "react-scripts start",
-    "build": "react-scripts build",
+    "start": "set NODE_OPTIONS=--no-deprecation --max-old-space-size=4096 && set GENERATE_SOURCEMAP=false && set FAST_REFRESH=true && react-scripts start",
+    "build": "set NODE_OPTIONS=--no-deprecation --max-old-space-size=4096 && set GENERATE_SOURCEMAP=false && react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
     "lint": "eslint src --ext .js,.jsx"
@@ -50,7 +52,8 @@
     "development": [
       "last 1 chrome version",
       "last 1 firefox version",
-      "last 1 safari version"
+      "last 1 safari version",
+      "last 1 edge version"
     ]
   }
 }

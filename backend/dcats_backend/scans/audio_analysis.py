@@ -10,7 +10,10 @@ Implements audio feature extraction and voice cloning detection:
 
 import numpy as np
 import warnings
+import logging
 warnings.filterwarnings('ignore')
+
+logger = logging.getLogger(__name__)
 
 
 class AudioAnalyzer:
@@ -76,7 +79,7 @@ class AudioAnalyzer:
             return features
             
         except Exception as e:
-            print(f"Error extracting audio features: {e}")
+            logger.error(f"Error extracting audio features: {e}")
             return None
     
     def detect_deepfake(self, audio_path):
@@ -179,8 +182,8 @@ class AudioAnalyzer:
             y, sr = librosa.load(audio_path, sr=self.sample_rate)
             
             # Split audio into segments
-            segment_length = sr * 2  # 2-second segments
-            num_segments = len(y) // segment_length
+            segment_length = int(sr * 2)  # 2-second segments
+            num_segments = int(len(y) // segment_length)
             
             if num_segments < 2:
                 return {
@@ -192,8 +195,8 @@ class AudioAnalyzer:
             # Extract MFCC for each segment
             segment_mfccs = []
             for i in range(num_segments):
-                start = i * segment_length
-                end = start + segment_length
+                start = int(i * segment_length)
+                end = int(start + segment_length)
                 segment = y[start:end]
                 
                 mfcc = librosa.feature.mfcc(y=segment, sr=sr, n_mfcc=13)
@@ -246,3 +249,6 @@ def analyze_audio_file(file_path):
         'overall_score': deepfake_results['score'],
         'message': 'Audio analysis complete'
     }
+
+
+

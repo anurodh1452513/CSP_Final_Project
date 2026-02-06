@@ -1,17 +1,35 @@
 import axios from 'axios';
 
-const API_URL = 'http://localhost:8000/api/';
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8000/api/';
 
 const api = axios.create({
     baseURL: API_URL,
+    timeout: 30000, // 30 second timeout
 });
 
 api.interceptors.request.use(
     (config) => {
         const token = localStorage.getItem('token');
+        console.log('🔍 API DEBUG: Request URL:', config.baseURL + (config.url || ''));
+        console.log('🔍 API DEBUG: Method:', config.method);
+        console.log('🔍 API DEBUG: Token exists:', !!token);
+        console.log('🔍 API DEBUG: Token preview:', token ? token.substring(0, 20) + '...' : 'none');
+
         if (token) {
-            config.headers['Authorization'] = `Bearer ${token}`; // Corrected syntax
+            config.headers['Authorization'] = `Bearer ${token}`;
         }
+
+        // Add cache busting to prevent stale data
+        if (config.method === 'get') {
+            const separator = config.url.includes('?') ? '&' : '?';
+            config.url += `${separator}_t=${Date.now()}`;
+        }
+
+        // Force Fresh Data (Limit Cache)
+        config.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate';
+        config.headers['Pragma'] = 'no-cache';
+        config.headers['Expires'] = '0';
+
         return config;
     },
     (error) => {
@@ -19,19 +37,81 @@ api.interceptors.request.use(
     }
 );
 
+// Enhanced response interceptor with data validation
 api.interceptors.response.use(
-    (response) => response,
-    (error) => {
-        if (error.response && error.response.status === 401) {
-            localStorage.removeItem('token');
-            // Avoid infinite loop if we're already on login
-            if (!window.location.pathname.includes('/login')) {
-                window.location.href = '/login?expired=true';
+    (response) => {
+        console.log('🔍 API DEBUG: Response received:', response.config.url);
+        console.log('🔍 API DEBUG: Response status:', response.status);
+
+        // Validate dashboard data
+        if (response.config.url.includes('dashboard')) {
+            const data = response.data;
+            if (data.metrics) {
+                // Check for inconsistent data
+                if (data.metrics.ai_detected > data.metrics.total_scans) {
+                    console.warn('⚠️ Fixing inconsistent AI detection count');
+                    data.metrics.ai_detected = Math.min(data.metrics.ai_detected, data.metrics.total_scans);
+                }
+
+                // Add timestamp if missing
+                if (!data.timestamp) {
+                    data.timestamp = Date.now();
+                }
             }
         }
+
+        return response;
+    },
+    (error) => {
+        console.error('🔍 API DEBUG: Response error:', error);
+
+        // Auto-refresh token on 401 errors (except for login endpoints)
+        if (error.response && error.response.status === 401 && !error.config.url.includes('token/')) {
+            console.log('🔄 Attempting token refresh...');
+
+            const refreshToken = localStorage.getItem('refreshToken');
+            if (refreshToken) {
+                return api.post('token/refresh/', { refresh: refreshToken })
+                    .then(response => {
+                        const { access } = response.data;
+                        localStorage.setItem('token', access);
+
+                        // Retry original request with new token
+                        error.config.headers['Authorization'] = `Bearer ${access}`;
+                        return api.request(error.config);
+                    })
+                    .catch(refreshError => {
+                        console.error('Token refresh failed:', refreshError);
+                        // Only logout if refresh failed due to auth error, not network issues
+                        if (refreshError.response && (refreshError.response.status === 401 || refreshError.response.status === 403)) {
+                            localStorage.removeItem('token');
+                            localStorage.removeItem('refreshToken');
+                            window.location.href = '/login';
+                        } else {
+                            // Network error during refresh - don't logout
+                            console.log('Network error during token refresh - keeping user logged in');
+                        }
+                        return Promise.reject(refreshError);
+                    });
+            }
+        }
+
+        if (!error.response) {
+            console.error('💥 NETWORK ERROR: Server unreachable or CORS issue');
+            try {
+                const { toast } = require('react-toastify');
+                toast.error(`GLOBAL NET ERROR: ${error.message || 'Server not reachable'}. Check browser console.`);
+            } catch (e) {
+                console.error("Failed to toast error", e);
+            }
+        } else {
+            console.error(`❌ API ERROR: ${error.response.status} - ${error.response.statusText}`);
+        }
+
         return Promise.reject(error);
     }
 );
+
 
 export const login = (email, password, role) => {
     return api.post('token/', { username: email, password, role });
@@ -125,8 +205,12 @@ export const getAdminStats = () => {
     return api.get('v1/admin/stats/');
 };
 
-export const getMyScans = () => {
-    return api.get('v1/scans/');
+export const getMyScans = (params = {}) => {
+    return api.get('v1/scans/', { params });
+};
+
+export const getScan = (id) => {
+    return api.get(`v1/scans/${id}/`);
 };
 
 export const getOSINTStatus = () => {
@@ -167,6 +251,17 @@ export const scanFile = (formData) => {
     return api.post('v1/scans/', formData);
 };
 
+export const scanFileAI = (formData) => {
+    // Corrected endpoint for real-time multi-signal AI detection
+    // Using the default api instance ensures the api/v1/ prefix and auth headers are applied correctly
+    return api.post('v1/ai_scan/scan-file/', formData, {
+        headers: {
+            'Content-Type': 'multipart/form-data'
+        },
+        timeout: 60000 // Multi-signal AI scan can take longer
+    });
+};
+
 export const nextScan = (id) => {
     return api.post(`v1/scans/${id}/next-scan/`);
 };
@@ -174,5 +269,14 @@ export const nextScan = (id) => {
 export const updateScan = (id, data) => {
     return api.patch(`v1/scans/${id}/`, data);
 };
+
+export const archiveScan = (id) => {
+    return api.post(`v1/scans/${id}/archive/`);
+};
+
+export const scanUrlAI = (data) => {
+    return api.post('v1/ai_scan/scan-url/', data);
+};
+
 
 export default api;

@@ -32,3 +32,6 @@ class CaseSerializer(serializers.ModelSerializer):
         extra_kwargs = {
             'linked_scans': {'write_only': True}
         }
+
+
+

@@ -9,6 +9,7 @@ import requests
 import os
 from .services import ExifToolService, FFprobeService
 from scans.models import SystemSettings
+from django.conf import settings
 
 
 class OSINTStatusView(APIView):
@@ -125,103 +126,37 @@ class OSINTLookupView(APIView):
         result = {}
         
         try:
+
             if tool == 'whois':
-                # Simple, reliable WHOIS implementation
-                result = {
-                    'domain': query,
-                    'status': 'Analysis in progress'
-                }
-                
-                # Step 1: Resolve IP via socket
-                import socket
-                try:
-                    ip = socket.gethostbyname(query)
-                    result['resolved_ip'] = ip
-                    result['dns_status'] = 'Active/Resolvable'
-                except Exception as e:
-                    result['dns_status'] = f'Unresolvable: {str(e)}'
-                
-                # Step 2: Try local whois command
-                whois_found = False
-                try:
-                    proc = subprocess.run(['whois', query], capture_output=True, text=True, timeout=5)
-                    if proc.returncode == 0 and proc.stdout.strip():
-                        whois_found = True
-                        # Parse key fields
-                        lines = proc.stdout.split('\n')
-                        for line in lines:
-                            line_lower = line.lower()
-                            if 'registrar:' in line_lower:
-                                result['registrar'] = line.split(':', 1)[1].strip()
-                            elif 'creation date:' in line_lower or 'created:' in line_lower:
-                                result['creation_date'] = line.split(':', 1)[1].strip()
-                            elif 'expir' in line_lower:
-                                result['expiry_date'] = line.split(':', 1)[1].strip()
-                        
-                        # If we got some data, add raw output
-                        result['raw_output'] = proc.stdout[:1000]
-                        result['lookup_method'] = 'System WHOIS'
-                except (FileNotFoundError, Exception):
-                    pass
-                
-                # Step 3: Global Heuristic Fallback (if no command line whois)
-                if not whois_found:
-                    result['lookup_method'] = 'Network Heuristics'
-                    # We already have IP, let's try to get more via socket reverse lookup if possible
-                    try:
-                        host_info = socket.gethostbyaddr(result.get('resolved_ip', ''))
-                        result['hostname'] = host_info[0]
-                    except:
-                        pass
-                    
-                    # Provide informative suggestions for manual lookup
-                    result['note'] = 'System WHOIS tool not detected on this host environment.'
-                    result['external_resources'] = {
-                        'WHO.IS': f'https://who.is/whois/{query}',
-                        'Whois.com': f'https://www.whois.com/whois/{query}',
-                        'ICANN Lookup': f'https://lookup.icann.org/en/lookup?q={query}'
+                from .services import WHOISService
+                # Use robust service with RDAP fallback
+                res = WHOISService.analyze(query)
+                if res['status'] == 'success':
+                    result = res['data']
+                    result['lookup_method'] = res.get('tool', 'WHOIS/RDAP')
+                else:
+                    # Provide helpful context if it fails
+                    result = {
+                        'error': res['message'], 
+                        'status': res['status'],
+                        'lookup_method': 'WHOIS Service'
                     }
-                    
-                    if 'resolved_ip' in result:
-                        result['status'] = 'Basic network identity verified'
-                    else:
-                        result['status'] = 'Domain lookup failed'
-                        result['error'] = 'Could not resolve domain or perform WHOIS'
                     
             elif tool == 'dns':
-                # Use socket for DNS lookup
-                import socket
-                try:
-                    # A records
-                    try:
-                        a_records = socket.gethostbyname_ex(query)[2]
-                    except:
-                        a_records = []
-                        
-                    result = {
-                        'A': a_records,
-                        'message': 'Basic DNS lookup successful'
-                    }
-                except Exception as e:
-                    result = {'error': str(e)}
+                from .services import DNSService
+                res = DNSService.analyze(query)
+                if res['status'] == 'success':
+                    result = res['data']
+                else:
+                    result = {'error': res['message'], 'status': res['status']}
                     
             elif tool == 'ip':
-                # Use ip-api.com for free IP geolocation
-                try:
-                    resp = requests.get(f'http://ip-api.com/json/{query}', timeout=5)
-                    if resp.status_code == 200:
-                        data = resp.json()
-                        result = {
-                            'isp': data.get('isp'),
-                            'org': data.get('org'),
-                            'country': data.get('country'),
-                            'city': data.get('city'),
-                            'asn': data.get('as')
-                        }
-                    else:
-                        result = {'error': 'IP lookup failed'}
-                except Exception as e:
-                    result = {'error': str(e)}
+                from .services import IPGeolocationService
+                res = IPGeolocationService.analyze(query)
+                if res['status'] == 'success':
+                    result = res['data']
+                else:
+                    result = {'error': res['message'], 'status': res['status']}
             
             elif tool == 'ssl':
                 from .services import SSLService
@@ -240,30 +175,152 @@ class OSINTLookupView(APIView):
                     result = {'error': res['message'], 'status': res.get('status')}
             
             elif tool == 'historical':
-                # Wayback Machine logic
-                try:
-                    resp = requests.get(f'https://archive.org/wayback/available?url={query}', timeout=8)
-                    if resp.status_code == 200:
-                        data = resp.json()
-                        snapshots = data.get('archived_snapshots', {})
-                        if snapshots:
-                            result = {
-                                'available': True,
-                                'closest': snapshots.get('closest', {}).get('url'),
-                                'timestamp': snapshots.get('closest', {}).get('timestamp'),
-                                'message': 'Historical snapshot found in Wayback Machine'
-                            }
-                        else:
-                            result = {'available': False, 'message': 'No archived versions found'}
+                from .services import WaybackMachineService
+                res = WaybackMachineService.analyze(query)
+                if res['status'] == 'success':
+                    result = res['data']
+                else:
+                    result = {'error': res['message'], 'status': res['status']}
+            
+            elif tool == 'shodan':
+                from .services import ShodanService
+                # Shodan expects IP or Domain
+                res = ShodanService.analyze(query)
+                if res['status'] == 'success':
+                    result = res['data']
+                    result['source'] = 'Shodan API'
+                else:
+                    result = {'error': res['message'], 'status': res['status']}
+            
+            elif tool == 'virustotal':
+                from .services import VirusTotalService
+                # Check if query is file path or URL
+                if os.path.exists(query):
+                    res = VirusTotalService.analyze_file(query)
+                else:
+                    res = VirusTotalService.analyze_url(query)
+                
+                if res['status'] == 'success':
+                    result = res['data']
+                else:
+                    result = {'error': res['message'], 'status': res['status']}
+            
+            elif tool == 'maltego':
+                from .services import MaltegoService
+                # Maltego integration via internal transform engine
+                # Requires identity data structure, but here we perform a basic entity resolution
+                identity_stub = {'name': query, 'address': None}
+                res = MaltegoService.resolve_entities(identity_stub)
+                if res['status'] == 'success':
+                    result = res['data']
+                else:
+                    result = {'error': res['message'], 'status': res['status']}
+
+            elif tool == 'social_footprint':
+                from .services import SocialFootprintService
+                # Checks if query is URL or just a name (heuristic)
+                is_url = 'http' in query or 'www.' in query
+                res = SocialFootprintService.trace(url=query if is_url else None, filename=None if is_url else query)
+                
+                if res['status'] == 'success':
+                    result = res['data']
+                else:
+                    result = {'error': res['message'], 'status': res['status']}
+
+            elif tool == 'perceptual_hash':
+                from .services import PerceptualHashService
+                if os.path.exists(query):
+                    res = PerceptualHashService.analyze(query)
+                    if res['status'] == 'success':
+                        result = res['data']
                     else:
-                        result = {'error': 'Archive.org lookup failed'}
-                except Exception as e:
-                    result = {'error': str(e)}
+                        result = {'error': res['message'], 'status': res['status']}
+                else:
+                    result = {'error': 'File path not found for perceptual hash analysis', 'status': 'error'}
             
             else:
                 return Response({'error': 'Invalid tool selected'}, status=400)
+
                 
             return Response(result)
             
         except Exception as e:
             return Response({'error': str(e)}, status=500)
+
+
+class ReverseSearchView(APIView):
+    """
+    Reverse image/video search API endpoint
+    SRS 2.1.3: Origin Tracking via Reverse Search
+    """
+    permission_classes = [permissions.IsAuthenticated]
+    
+    def post(self, request):
+        """
+        Perform reverse search on uploaded file
+        
+        Body params:
+        - file: Image or video file
+        - type: 'image' or 'video'
+        """
+        try:
+            from .reverse_search import ReverseImageSearchService, ReverseVideoSearch
+            import os
+            
+            if 'file' not in request.FILES:
+                return Response({'error': 'No file provided'}, status=400)
+            
+            uploaded_file = request.FILES['file']
+            file_type = request.data.get('type', 'image')
+            
+            # Save temporarily
+            import tempfile
+            temp_dir = tempfile.mkdtemp()
+            temp_path = os.path.join(temp_dir, uploaded_file.name)
+            
+            with open(temp_path, 'wb+') as f:
+                for chunk in uploaded_file.chunks():
+                    f.write(chunk)
+            
+            # Perform reverse search
+            if file_type == 'video':
+                searcher = ReverseVideoSearch()
+                result = searcher.search_video(temp_path)
+            else:
+                result = ReverseImageSearchService.comprehensive_search(temp_path)
+            
+            # Cleanup
+            try:
+                os.remove(temp_path)
+                os.rmdir(temp_dir)
+            except:
+                pass
+            
+            return Response(result)
+            
+        except Exception as e:
+            return Response({'error': str(e), 'status': 'error'}, status=500)
+    
+    def get(self, request):
+        """
+        Check reverse search API status
+        """
+        from .reverse_search import ReverseImageSearchService
+        from decouple import config
+        
+        status = {
+            'google_vision': 'configured' if config('GOOGLE_VISION_API_KEY', default='') else 'not_configured',
+            'tineye': 'configured' if config('TINEYE_API_KEY', default='') and config('TINEYE_PRIVATE_KEY', default='') else 'not_configured',
+            'bing_visual': 'configured' if config('BING_SEARCH_API_KEY', default='') else 'not_configured',
+        }
+        
+        return Response({
+            'status': 'operational',
+            'engines': status,
+            'available_engines': len([v for v in status.values() if v == 'configured']),
+            'message': 'Reverse search service ready'
+        })
+
+
+
+

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Box, Typography } from '@mui/material';
 import {
@@ -18,6 +18,7 @@ const FEED_TYPES = {
 
 const LiveFeed = ({ externalEvents = [] }) => {
     const [events, setEvents] = useState([]);
+    const prevExternalEventsRef = useRef(null);
 
     useEffect(() => {
         // Simulated background noise events
@@ -27,13 +28,19 @@ const LiveFeed = ({ externalEvents = [] }) => {
             { type: 'SYSTEM', msg: 'Database optimization routine completed.', id: 's3' }
         ];
 
-        // Merge initial external events
-        const initialEvents = [...externalEvents, ...systemEvents].slice(0, 5).map(e => ({
-            ...e,
-            timestamp: e.timestamp || new Date().toLocaleTimeString(),
-            id: e.id || Math.random()
-        }));
-        setEvents(initialEvents);
+        // Only update on initial mount or when externalEvents actually changes
+        const externalEventsJSON = JSON.stringify(externalEvents);
+        if (prevExternalEventsRef.current !== externalEventsJSON) {
+            prevExternalEventsRef.current = externalEventsJSON;
+            
+            // Merge initial external events
+            const initialEvents = [...externalEvents, ...systemEvents].slice(0, 5).map(e => ({
+                ...e,
+                timestamp: e.timestamp || new Date().toLocaleTimeString(),
+                id: e.id || Math.random()
+            }));
+            setEvents(initialEvents);
+        }
 
         const interval = setInterval(() => {
             if (document.visibilityState !== 'visible') return;

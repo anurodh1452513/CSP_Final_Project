@@ -1,9 +1,12 @@
 import random
 import string
+import logging
 from django.utils import timezone
 from django.core.mail import send_mail
 from django.conf import settings
 from datetime import timedelta
+
+logger = logging.getLogger(__name__)
 
 def generate_otp(length=6):
     """Generate a numeric OTP of given length."""
@@ -12,6 +15,7 @@ def generate_otp(length=6):
 def send_email_otp(user):
     """
     Generates an OTP, saves it to the user instance, and sends it via email.
+    Uses threading to prevent blocking the main request cycle.
     """
     otp = generate_otp()
     # Set expiration time (e.g., 10 minutes from now)
@@ -22,17 +26,23 @@ def send_email_otp(user):
     user.save(update_fields=['email_otp', 'email_otp_expires_at'])
     
     subject = 'Your DCATS Verification Code'
-    message = f'Hello {user.first_name},\n\nYour verification code is: {otp}\n\nThis code expires in 10 minutes.\n\nRegard,\nDCATS Security Team'
+    message = f'Hello {user.first_name},\n\nYour verification code is: {otp}\n\nThis code expires in 10 minutes.\n\nRegards,\nDCATS Security Team'
     from_email = settings.EMAIL_HOST_USER or 'noreply@dcats.com'
     recipient_list = [user.email]
     
-    try:
-        send_mail(subject, message, from_email, recipient_list)
-        print(f"[DEBUG] OTP sent to {user.email}: {otp}") # Print to console for development
-        return True
-    except Exception as e:
-        print(f"Error sending email: {e}")
-        return False
+    import threading
+
+    def send_mail_async(subject, message, from_email, recipient_list):
+        try:
+            send_mail(subject, message, from_email, recipient_list)
+            logger.info(f"OTP sent to {recipient_list}: {otp}")
+        except Exception as e:
+            logger.error(f"Error sending async email: {e}")
+
+    thread = threading.Thread(target=send_mail_async, args=(subject, message, from_email, recipient_list))
+    thread.start()
+    
+    return True
 
 def verify_email_otp(user, otp):
     """
@@ -76,7 +86,10 @@ def generate_qr_code(user):
     img = qr.make_image(fill_color="black", back_color="white")
     
     buffered = io.BytesIO()
-    img.save(buffered, format="PNG")
+    img.save(buffered, format="PNG")  # type: ignore[call-arg]
     qr_base64 = base64.b64encode(buffered.getvalue()).decode()
     
     return f"data:image/png;base64,{qr_base64}"
+
+
+

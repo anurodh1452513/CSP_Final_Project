@@ -8,7 +8,12 @@ import EmptyState from "../components/EmptyState";
 import { ThemeContext } from "../context/ThemeContext";
 import { motion } from "framer-motion";
 import { getDecryptedFile } from "../services/api";
+import api from '../services/api';
+import MetadataTable from "../components/scan/MetadataTable";
+import { TableChart, Info } from '@mui/icons-material';
 import "../styles/pages/reports.css";
+import GPSMapView from "../components/GPSMapView";
+
 
 const Reports = () => {
   // Secure Image Loader for Encrypted Evidence
@@ -39,49 +44,7 @@ const Reports = () => {
     return <img src={imgSrc} alt={alt} style={style} />;
   };
 
-  // GPS Mapping Component
-  const GPSMapView = ({ lat, lng }) => {
-    if (!lat || !lng) return null;
 
-    // Zoom bounding box for OSM
-    const zoom = 0.01;
-    const min_lon = lng - zoom;
-    const max_lon = lng + zoom;
-    const min_lat = lat - zoom;
-    const max_lat = lat + zoom;
-
-    const mapUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${min_lon},${min_lat},${max_lon},${max_lat}&layer=mapnik&marker=${lat},${lng}`;
-
-    return (
-      <div style={{ marginTop: '1.5rem', borderRadius: '16px', overflow: 'hidden', border: `1px solid ${borderColor}`, position: 'relative' }}>
-        <div style={{ height: '250px', width: '100%' }}>
-          <iframe
-            width="100%"
-            height="100%"
-            frameBorder="0"
-            scrolling="no"
-            marginHeight="0"
-            marginWidth="0"
-            src={mapUrl}
-            style={{ filter: darkMode ? 'invert(90%) hue-rotate(180deg)' : 'none' }}
-            title="GPS Map"
-          ></iframe>
-        </div>
-        <div style={{
-          background: darkMode ? 'rgba(0,0,0,0.8)' : 'rgba(255,255,255,0.8)',
-          padding: '0.5rem 1rem',
-          fontSize: '0.7rem',
-          fontWeight: 800,
-          position: 'absolute',
-          bottom: 0,
-          right: 0,
-          borderTopLeftRadius: '12px'
-        }}>
-          LAT: {lat.toFixed(6)} | LNG: {lng.toFixed(6)}
-        </div>
-      </div>
-    );
-  };
 
   // Recursive component to render OSINT/Metadata objects nicely
   const RenderForensicData = ({ data, level = 0 }) => {
@@ -93,7 +56,8 @@ const Reports = () => {
 
     return (
       <div style={{ marginLeft: level * 12, borderLeft: level > 0 ? '1px solid rgba(6, 182, 212, 0.2)' : 'none', paddingLeft: level > 0 ? '8px' : 0 }}>
-        {lat && lng && level === 0 && <GPSMapView lat={parseFloat(lat)} lng={parseFloat(lng)} />}
+        {lat && lng && level === 0 && <GPSMapView lat={parseFloat(lat)} lng={parseFloat(lng)} darkMode={darkMode} borderColor={borderColor} />}
+
 
         {Object.entries(data).map(([key, value]) => (
           <div key={key} style={{ marginBottom: '8px' }}>
@@ -128,7 +92,6 @@ const Reports = () => {
   const [filter, setFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
-  const [showFullRaw, setShowFullRaw] = useState(false);
   const [availableCases, setAvailableCases] = useState([]);
   const [showLinkModal, setShowLinkModal] = useState(false);
   const [linking, setLinking] = useState(false);
@@ -141,12 +104,26 @@ const Reports = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
+  // Reports Page Color Palette - Indigo/Violet Theme (Documentation & Evidence)
+  const reportPageColors = {
+    primary: '#6366F1',      // Indigo
+    secondary: '#8B5CF6',    // Violet
+    accent: '#A855F7',       // Purple
+    highlight: '#3B82F6',    // Blue
+    border: '#6366F1',       // Indigo border
+    bg: 'linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(139, 92, 246, 0.05))',
+    cardBorder: '2px solid #6366F1',
+    success: '#10B981',
+    error: '#EF4444',
+    warning: '#F59E0B'
+  };
+
   // Modern Theme Variables
   const glassBg = 'var(--card-bg)';
   const borderColor = 'var(--border-color)';
   const textColor = 'var(--text-primary)';
   const mutedColor = 'var(--text-secondary)';
-  const accentColor = 'var(--primary-color)';
+  const accentColor = reportPageColors.primary; // Use Reports theme color
 
   const backgroundStyle = {
     position: 'fixed',
@@ -160,7 +137,7 @@ const Reports = () => {
       setLoading(true);
       const [reportsRes, scansRes] = await Promise.all([
         getReports(),
-        getMyScans()
+        getMyScans({ include_archived: true })
       ]);
 
       const reportsData = reportsRes.data;
@@ -193,7 +170,7 @@ const Reports = () => {
       if (document.visibilityState === 'visible') {
         fetchInitialData();
       }
-    }, 10000);
+    }, 60000);
     return () => clearInterval(interval);
   }, [fetchInitialData]);
 
@@ -284,6 +261,27 @@ const Reports = () => {
     }
   };
 
+  const handleExportForensicReport = async (reportId) => {
+    try {
+      toast.info("Generating forensic evidence block...");
+      const response = await api.get(`v1/reports/${reportId}/export-forensic-report/`, {
+        responseType: 'blob'
+      });
+
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `Forensic_Evidence_${reportId}.txt`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      toast.success("Forensic evidence exported successfully.");
+    } catch (err) {
+      console.error("Export failed:", err);
+      toast.error("Forensic export failed. Backend error.");
+    }
+  };
+
   // Handle Deep Linking
   useEffect(() => {
     // Only attempt deep linking if reports are loaded OR if we have an ID to fetch
@@ -332,10 +330,15 @@ const Reports = () => {
   }, [reports, location.search, loading]);
 
   const getStatusColor = (status) => {
-    const statusLower = (status || 'final').toLowerCase();
-    if (statusLower.includes('final') || statusLower.includes('complete')) return { bg: '#ECFDF5', text: '#047857', border: '#A7F3D0' };
-    if (statusLower.includes('draft') || statusLower.includes('pending')) return { bg: '#FEF3C7', text: '#B45309', border: '#FDE68A' };
-    return { bg: '#EFF6FF', text: '#1E40AF', border: '#BFDBFE' };
+    const statusLower = (status || '').toLowerCase();
+
+    // PPO-2.0 Binary verdict system: Only AUTHENTIC gets green, everything else is red
+    if (statusLower === 'authentic') {
+      return { bg: '#ECFDF5', text: '#059669', border: '#A7F3D0' };
+    }
+
+    // PPO-2.0: Default to AI_GENERATED (red) for all other cases
+    return { bg: '#FEE2E2', text: '#DC2626', border: '#FCA5A5' };
   };
 
   // Consolidate Archive logic
@@ -343,11 +346,23 @@ const Reports = () => {
   const safeScans = Array.isArray(scans) ? scans : [];
 
   const filteredArchives = safeScans.filter(scan => {
-    const status = (scan.status || 'FORENSIC ARCHIVE').toLowerCase();
-    const matchesFilter = filter === 'all' || status.includes(filter);
+    const status = (scan.status || '').toLowerCase();
+    const isArchived = scan.is_archived;
+
+    // Filter logic
+    let matchesFilter = true;
+    if (filter === 'archive') {
+      matchesFilter = isArchived === true;
+    } else if (filter === 'ai_generated') {
+      matchesFilter = status === 'ai_generated';
+    } else if (filter === 'authentic') {
+      matchesFilter = status === 'authentic';
+    }
+
     const matchesSearch =
       (scan.scan_title || scan.file_name)?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       scan.id.toString().includes(searchTerm);
+
     return matchesFilter && matchesSearch;
   });
 
@@ -392,7 +407,7 @@ const Reports = () => {
     rows.push(['Date', report.date]);
     rows.push(['Investigator', report.investigator]);
     rows.push(['Status', report.status || 'Final']);
-    rows.push(['AI Score', ((report.aiResults?.score || 0) * 100).toFixed(1) + '%']);
+    rows.push(['Neural Artifact Confidence', ((report.aiResults?.score || 0)).toFixed(1) + '%']);
 
     // Recursive flatten helper
     const flatten = (obj, prefix = '') => {
@@ -472,8 +487,8 @@ const Reports = () => {
 
           <div class="section">
             <div class="section-title">Forensic Analysis Results</div>
-            <p><strong>Overall Verdict:</strong> <span style="color: ${report.status === 'FAKE' ? '#ef4444' : '#10b981'}; font-weight: 800;">${report.status || 'FORENSIC ARCHIVE'}</span></p>
-            <p><strong>AI Score:</strong> ${((report.aiResults?.score || 0) * 100).toFixed(1)}% Confidence</p>
+            <p><strong>Overall Verdict:</strong> <span style="color: ${report.status === 'AI_GENERATED' ? '#DC2626' : '#059669'}; font-weight: 800;">${report.status || 'AUTHENTIC'}</span></p>
+            <p><strong>Neural Artifact Confidence:</strong> ${((report.aiResults?.score || 0)).toFixed(1)}% (Strength of detectable AI patterns in image)</p>
           </div>
 
           <div class="section">
@@ -764,7 +779,8 @@ const Reports = () => {
           <Visibility style={{ position: 'absolute', left: '1.25rem', top: '50%', transform: 'translateY(-50%)', opacity: 0.5, color: accentColor }} />
         </div>
         <div style={{ display: 'flex', gap: '0.75rem', background: darkMode ? 'rgba(0,0,0,0.2)' : 'rgba(255,255,255,0.5)', padding: '0.5rem', borderRadius: '20px', border: `1px solid ${borderColor}` }}>
-          {['all', 'archive', 'suspicious', 'fake'].map(f => (
+          {/* Binary verdict system: AI_GENERATED or AUTHENTIC */}
+          {['all', 'archive', 'ai_generated', 'authentic'].map(f => (
             <button
               key={f}
               onClick={() => setFilter(f)}
@@ -782,7 +798,7 @@ const Reports = () => {
                 transition: 'all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275)'
               }}
             >
-              {f}
+              {f === 'ai_generated' ? 'AI Generated' : f === 'authentic' ? 'Authentic' : f}
             </button>
           ))}
         </div>
@@ -896,29 +912,27 @@ const Reports = () => {
                       color: 'white',
                       boxShadow: `0 4px 12px ${statusColors.text}40`
                     }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <Shield style={{ fontSize: '0.8rem' }} /> {scan.status || 'FORENSIC ARCHIVE'}
-                      </div>
+                      <Shield style={{ fontSize: '0.8rem' }} /> {scan.status || 'AUTHENTIC'}
                     </div>
-
-                    {!hasReport && (
-                      <div style={{
-                        position: 'absolute',
-                        top: '12px',
-                        left: '12px',
-                        padding: '6px 14px',
-                        borderRadius: '10px',
-                        fontSize: '0.6rem',
-                        fontWeight: 900,
-                        background: 'rgba(0,0,0,0.6)',
-                        color: 'white',
-                        backdropFilter: 'blur(5px)',
-                        textTransform: 'uppercase'
-                      }}>
-                        Pending Report
-                      </div>
-                    )}
                   </div>
+
+                  {!hasReport && (
+                    <div style={{
+                      position: 'absolute',
+                      top: '12px',
+                      left: '12px',
+                      padding: '6px 14px',
+                      borderRadius: '10px',
+                      fontSize: '0.6rem',
+                      fontWeight: 900,
+                      background: 'rgba(0,0,0,0.6)',
+                      color: 'white',
+                      backdropFilter: 'blur(5px)',
+                      textTransform: 'uppercase'
+                    }}>
+                      Pending Report
+                    </div>
+                  )}
 
                   {/* Title & Info */}
                   <div style={{ flex: 1 }}>
@@ -964,20 +978,42 @@ const Reports = () => {
 
                   {/* Actions */}
                   <div style={{ marginTop: 'auto' }}>
-                    {/* Map Signal Link - Only show if GPS data exists */}
-                    {(scan.metadata?.GPSLatitude || scan.metadata?.gps_latitude ||
+                    {/* Map Signal Link - Check both new GPS fields and legacy metadata */}
+                    {(scan.gps_latitude || scan.gps_longitude ||
+                      scan.metadata?.GPSLatitude || scan.metadata?.gps_latitude ||
                       report?.metadata?.GPSLatitude || report?.metadata?.gps_latitude) && (
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            // Deep extraction of GPS metadata
-                            const lat = scan.metadata?.GPSLatitude || scan.metadata?.gps_latitude ||
-                              (report?.metadata?.GPSLatitude) || (report?.metadata?.gps_latitude);
-                            const lng = scan.metadata?.GPSLongitude || scan.metadata?.gps_longitude ||
-                              (report?.metadata?.GPSLongitude) || (report?.metadata?.gps_longitude);
+                            // Priority 1: New GPS fields from database
+                            let lat = scan.gps_latitude || report?.gps_latitude;
+                            let lng = scan.gps_longitude || report?.gps_longitude;
+
+                            // Priority 2: Legacy metadata GPS
+                            if (!lat || !lng) {
+                              lat = scan.metadata?.GPSLatitude || scan.metadata?.gps_latitude ||
+                                (report?.metadata?.GPSLatitude) || (report?.metadata?.gps_latitude);
+                              lng = scan.metadata?.GPSLongitude || scan.metadata?.gps_longitude ||
+                                (report?.metadata?.GPSLongitude) || (report?.metadata?.gps_longitude);
+                            }
+
+                            // Priority 3: IP Geolocation
+                            if (!lat || !lng) {
+                              const ipGeo = scan.ip_geolocation || report?.ip_geolocation;
+                              if (ipGeo && typeof ipGeo === 'object') {
+                                lat = ipGeo.latitude;
+                                lng = ipGeo.longitude;
+                              }
+                            }
 
                             if (lat && lng) {
-                              setMapParams({ isVisible: true, lat: parseFloat(lat), lng: parseFloat(lng), title: title });
+                              const locationInfo = scan.location_address || report?.location_address || title;
+                              setMapParams({
+                                isVisible: true,
+                                lat: parseFloat(lat),
+                                lng: parseFloat(lng),
+                                title: `${title} - ${locationInfo}`
+                              });
                             }
                           }}
                           style={{
@@ -1000,7 +1036,8 @@ const Reports = () => {
                           }}
                           className="glow-on-hover"
                         >
-                          <LocationOn /> VIEW MAP
+                          <LocationOn /> VIEW LOCATION
+                          {scan.location_city && <span style={{ fontSize: '0.7rem', opacity: 0.7 }}>• {scan.location_city}, {scan.location_country}</span>}
                         </button>
                       )}
 
@@ -1334,7 +1371,25 @@ const Reports = () => {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '2.5rem' }}>
+              {/* Forensic Doctrine Guardrail */}
+              <div style={{
+                margin: '0 0 2rem',
+                padding: '12px 20px',
+                background: 'rgba(59, 130, 246, 0.05)',
+                borderRadius: '16px',
+                border: '1px dashed rgba(59, 130, 246, 0.3)',
+                fontSize: '0.8rem',
+                color: mutedColor,
+                fontStyle: 'italic',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '12px'
+              }}>
+                <Shield style={{ fontSize: '18px', color: '#3B82F6' }} />
+                <span>DCATS DOCTRINE: User knowledge or capture intent is explicitly excluded from forensic evaluation.</span>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '3rem' }}>
 
                 {/* OSINT / Metadata View */}
                 <div style={{ borderLeft: `3px solid var(--primary-color)`, paddingLeft: '1.5rem' }}>
@@ -1414,9 +1469,29 @@ const Reports = () => {
                     )}
 
                     {/* SSL and Writing Style Details */}
-                    {((selectedReport.osint && Object.keys(selectedReport.osint).length > 0) || (selectedReport.metadata && Object.keys(selectedReport.metadata).length > 0)) ? (
+                    {((selectedReport.osint && Object.keys(selectedReport.osint).length > 0) || (selectedReport.metadata && Object.keys(selectedReport.metadata).length > 0) || (selectedReport.scan_metadata && Object.keys(selectedReport.scan_metadata).length > 0)) ? (
                       <div style={{ marginTop: '1rem' }}>
-                        <RenderForensicData data={selectedReport.osint || selectedReport.metadata} />
+                        {/* COMPREHENSIVE FILE METADATA SECTION */}
+                        <div style={{
+                          background: darkMode ? 'rgba(255,255,255,0.02)' : '#F8FAFC',
+                          borderRadius: '24px',
+                          padding: '2rem',
+                          marginBottom: '2rem',
+                          border: `1px solid ${borderColor}`,
+                        }}>
+                          <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: accentColor, marginTop: 0, marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                            <Info sx={{ fontSize: '1.5rem' }} /> File METADATA
+                          </h3>
+
+                          <MetadataTable
+                            metadata={selectedReport.scan_metadata || selectedReport.metadata || selectedReport.osint}
+                            title="COMPREHENSIVE_FORENSIC_METADATA"
+                            icon={<TableChart />}
+                            color={accentColor}
+                          />
+                        </div>
+
+                        {!selectedReport.scan_metadata && <RenderForensicData data={selectedReport.osint || selectedReport.metadata} />}
                       </div>
                     ) : selectedReport.tracing?.origin_platform ? (
                       <div style={{ background: 'rgba(6, 182, 212, 0.05)', padding: '1rem', borderRadius: '12px', border: '1px solid rgba(6, 182, 212, 0.2)' }}>
@@ -1448,11 +1523,11 @@ const Reports = () => {
                     <div style={{ marginBottom: '1.5rem' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
                         <span style={{ fontSize: '0.75rem', fontWeight: 700, opacity: 0.6 }}>AI Confidence</span>
-                        <span style={{ fontSize: '1rem', fontWeight: 800, color: '#8B5CF6' }}>{((selectedReport.aiResults?.score || 0) * 100).toFixed(1)}%</span>
+                        <span style={{ fontSize: '1rem', fontWeight: 800, color: '#8B5CF6' }}>{((selectedReport.aiResults?.score || 0)).toFixed(1)}%</span>
                       </div>
                       <div style={{ height: '6px', background: 'rgba(0,0,0,0.1)', borderRadius: '3px', overflow: 'hidden' }}>
                         <div style={{
-                          width: `${(selectedReport.aiResults?.score || 0) * 100}%`,
+                          width: `${(selectedReport.aiResults?.score || 0)}%`,
                           height: '100%',
                           background: '#8B5CF6',
                           boxShadow: '0 0 10px rgba(139, 92, 246, 0.5)'
@@ -1460,6 +1535,25 @@ const Reports = () => {
                       </div>
                     </div>
                     <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#EF4444', marginBottom: '8px' }}>Identified Indicators:</div>
+
+                    {/* Contextual Assessment Note */}
+                    {selectedReport.aiResults?.contextual_assessment?.note && (
+                      <div style={{
+                        marginBottom: '1rem',
+                        padding: '0.75rem',
+                        background: 'rgba(56, 189, 248, 0.1)',
+                        borderRadius: '8px',
+                        border: '1px solid rgba(56, 189, 248, 0.2)',
+                        fontSize: '0.75rem',
+                        color: textColor,
+                        fontStyle: 'italic'
+                      }}>
+                        <span style={{ fontWeight: 800, color: '#38BDF8', display: 'block', marginBottom: '4px', textTransform: 'uppercase' }}>
+                          Forensic Context: {selectedReport.aiResults.contextual_assessment.likely_capture_type}
+                        </span>
+                        {selectedReport.aiResults.contextual_assessment.note}
+                      </div>
+                    )}
 
                     {/* Specialized External API results display */}
                     {selectedReport.aiResults?.external_data && (
@@ -1555,6 +1649,48 @@ const Reports = () => {
                   </div>
                 </div>
 
+                {/* Forensic Transparency (PPO-1.0 Compliance) */}
+                {(selectedReport.evidence_basis || selectedReport.authenticity_blockers) && (
+                  <div style={{
+                    marginTop: '1.5rem',
+                    padding: '1.2rem',
+                    background: 'rgba(15, 23, 42, 0.3)',
+                    borderRadius: '16px',
+                    border: '1px solid rgba(6, 182, 212, 0.2)'
+                  }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                      <span style={{ fontSize: '0.75rem', fontWeight: 900, color: '#06B6D4' }}>FORENSIC BASIS</span>
+                      <span style={{ fontSize: '0.6rem', opacity: 0.6 }}>DOCTRINE: {selectedReport.evidence_basis?.forensic_doctrine || 'PPO-1.0'}</span>
+                    </div>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                      {/* Positive Evidence */}
+                      <div>
+                        <p style={{ margin: '0 0 6px', fontSize: '0.65rem', fontWeight: 800, color: 'var(--text-secondary)' }}>POSITIVE PROOF</p>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                          {selectedReport.evidence_basis?.positive_signals?.length > 0 ? (
+                            selectedReport.evidence_basis.positive_signals.map((sig, i) => (
+                              <span key={i} style={{ padding: '2px 8px', borderRadius: '4px', background: 'rgba(6, 182, 212, 0.1)', border: '1px solid rgba(6, 182, 212, 0.2)', fontSize: '0.65rem', fontWeight: 700, color: '#06B6D4' }}>{sig}</span>
+                            ))
+                          ) : <span style={{ fontSize: '0.7rem', opacity: 0.5, fontStyle: 'italic' }}>None detected.</span>}
+                        </div>
+                      </div>
+
+                      {/* Blockers */}
+                      <div>
+                        <p style={{ margin: '0 0 6px', fontSize: '0.65rem', fontWeight: 800, color: '#F472B6' }}>AUTHENTICITY BLOCKERS</p>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                          {(selectedReport.evidence_basis?.authenticity_blockers || selectedReport.authenticity_blockers)?.length > 0 ? (
+                            (selectedReport.evidence_basis?.authenticity_blockers || selectedReport.authenticity_blockers).map((blocker, i) => (
+                              <span key={i} style={{ padding: '2px 8px', borderRadius: '4px', background: 'rgba(244, 114, 182, 0.1)', border: '1px solid rgba(244, 114, 182, 0.2)', fontSize: '0.65rem', fontWeight: 700, color: '#F472B6' }}>{blocker}</span>
+                            ))
+                          ) : <span style={{ fontSize: '0.7rem', color: '#10B981', fontWeight: 700 }}>NONE</span>}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 {/* Social Intelligence View */}
                 {selectedReport.propagation_data && (
                   <div style={{ gridColumn: '1 / -1', borderLeft: `3px solid #F59E0B`, paddingLeft: '1.5rem', marginTop: '1rem' }}>
@@ -1602,116 +1738,17 @@ const Reports = () => {
                   </div>
                 )}
 
-                {/* Platform Tracing View (Restored) */}
-                <div style={{ gridColumn: '1 / -1', borderLeft: `3px solid #EC4899`, paddingLeft: '1.5rem', marginTop: '1rem' }}>
-                  <h3 style={{ margin: '0 0 1rem', fontSize: '1.1rem', fontWeight: 700, color: textColor, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Share sx={{ fontSize: 20, color: '#EC4899' }} /> Content Distribution Trace
-                  </h3>
-                  <div style={{
-                    background: darkMode ? 'rgba(236, 72, 153, 0.05)' : '#FDF2F8',
-                    padding: '1.5rem',
-                    borderRadius: '16px',
-                    border: '1px solid rgba(236, 72, 153, 0.1)',
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-                    gap: '1.5rem'
-                  }}>
-                    {/* Tracing Intelligence Display */}
-                    {selectedReport.tracing?.metadata_extracted?.title ? (
-                      <>
-                        <div style={{ gridColumn: '1 / -1' }}>
-                          <p style={{ margin: '0 0 5px', fontSize: '0.75rem', fontWeight: 800, color: '#DB2777', textTransform: 'uppercase' }}>Article / Page Title</p>
-                          <p style={{ margin: 0, fontWeight: 700, fontSize: '1.1rem', color: textColor }}>"{selectedReport.tracing.metadata_extracted.title || 'N/A'}"</p>
-                        </div>
-                        <div>
-                          <p style={{ margin: 0, fontSize: '0.75rem', fontWeight: 800, color: '#DB2777', textTransform: 'uppercase' }}>Author / Account</p>
-                          <p style={{ margin: '4px 0 0', fontWeight: 600, color: textColor }}>{selectedReport.tracing.metadata_extracted.author || 'Unknown'}</p>
-                        </div>
-                        <div>
-                          <p style={{ margin: 0, fontSize: '0.75rem', fontWeight: 800, color: '#DB2777', textTransform: 'uppercase' }}>Publisher</p>
-                          <p style={{ margin: '4px 0 0', fontWeight: 600, color: textColor }}>{selectedReport.tracing.metadata_extracted.publisher || 'N/A'}</p>
-                        </div>
-                        {selectedReport.tracing.hosting_location && (
-                          <div>
-                            <p style={{ margin: 0, fontSize: '0.75rem', fontWeight: 800, color: '#DB2777', textTransform: 'uppercase' }}>Server Location</p>
-                            <p style={{ margin: '4px 0 0', fontWeight: 600, color: textColor, fontFamily: 'monospace' }}>{selectedReport.tracing.hosting_location}</p>
-                          </div>
-                        )}
-                      </>
-                    ) : (
-                      /* Legacy & Platform Fallback */
-                      <>
-                        <div>
-                          <p style={{ margin: 0, fontSize: '0.75rem', fontWeight: 800, color: '#DB2777', textTransform: 'uppercase' }}>Probable Origin</p>
-                          <p style={{ margin: '4px 0 0', fontWeight: 600, color: textColor }}>{selectedReport.tracing?.origin || selectedReport.tracing?.origin_platform || 'Unknown'}</p>
-                        </div>
-                        <div>
-                          <p style={{ margin: 0, fontSize: '0.75rem', fontWeight: 800, color: '#DB2777', textTransform: 'uppercase' }}>Sharer Metadata</p>
-                          <p style={{ margin: '4px 0 0', fontWeight: 600, color: textColor }}>{selectedReport.tracing?.shared_by || 'WhatsApp (Encrypted)'}</p>
-                        </div>
-                        <div>
-                          <p style={{ margin: 0, fontSize: '0.75rem', fontWeight: 800, color: '#DB2777', textTransform: 'uppercase' }}>Lifecycle Nodes</p>
-                          <p style={{ margin: '4px 0 0', fontWeight: 600, color: textColor }}>{selectedReport.tracing?.lifecycle_trace?.length || 0} stages traced</p>
-                        </div>
-                        {selectedReport.tracing?.lifecycle_trace?.length > 0 && (
-                          <div style={{ gridColumn: '1 / -1', marginTop: '1rem', background: 'rgba(0,0,0,0.1)', padding: '1rem', borderRadius: '8px' }}>
-                            <p style={{ margin: '0 0 10px', fontSize: '0.7rem', fontWeight: 800, color: '#DB2777', textTransform: 'uppercase' }}>Transmission Timeline</p>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                              {(selectedReport.tracing.lifecycle_trace || []).map((node, i) => (
-                                <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                  <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#DB2777' }}></div>
-                                  <span style={{ fontSize: '0.8rem', color: textColor }}>{node}</span>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                      </>
-                    )}
-                  </div>
-                </div>
+
               </div>
 
-              <div style={{ background: `${accentColor}10`, padding: '2rem', borderRadius: '20px', border: `1px dashed ${accentColor}40`, marginTop: '2rem' }}>
-                <h3 style={{ margin: '0 0 0.75rem', fontSize: '1.1rem', fontWeight: 700, color: textColor, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span>Forensic Conclusion</span>
-                  <button
-                    onClick={() => setShowFullRaw(!showFullRaw)}
-                    style={{
-                      background: 'transparent',
-                      border: 'none',
-                      color: accentColor,
-                      fontSize: '0.75rem',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      textDecoration: 'underline'
-                    }}
-                  >
-                    {showFullRaw ? 'Hide Raw Data' : 'Show Full Forensic Data'}
-                  </button>
-                </h3>
-                <p style={{ margin: 0, color: textColor, lineHeight: 1.8, fontWeight: 500, fontStyle: 'italic' }}>
-                  {selectedReport.conclusions || "Summary of forensic findings and intelligence traces for this investigation arc."}
-                </p>
 
-                {showFullRaw && (
-                  <div style={{ marginTop: '1.5rem', background: '#000', padding: '1.5rem', borderRadius: '12px', border: '1px solid #1E293B' }}>
-                    <p style={{ margin: '0 0 1rem', fontSize: '0.7rem', color: '#EF4444', fontWeight: 900, textTransform: 'uppercase' }}>DEEP_DATA_STREAM_INCOMING</p>
-                    <div style={{ maxHeight: '400px', overflowY: 'auto' }}>
-                      <pre style={{ margin: 0, fontSize: '0.8rem', color: '#34D399', fontFamily: 'monospace' }}>
-                        {JSON.stringify(reports.find(r => r.id === selectedReport.id), null, 2)}
-                      </pre>
-                    </div>
-                  </div>
-                )}
-              </div>
 
               <div style={{ marginTop: '3rem', display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
                 <button
-                  onClick={() => handlePrintReport(selectedReport)}
-                  style={{ flex: 2, padding: '1.2rem', background: accentColor, color: 'white', border: 'none', borderRadius: '16px', fontWeight: 800, cursor: 'pointer', letterSpacing: '0.05em', textAlign: 'center', boxShadow: '0 4px 14px 0 rgba(0,0,0,0.39)' }}
+                  onClick={() => handleExportForensicReport(selectedReport.id)}
+                  style={{ flex: 2, padding: '1.2rem', background: 'linear-gradient(135deg, #06B6D4 0%, #3B82F6 100%)', color: 'white', border: 'none', borderRadius: '16px', fontWeight: 800, cursor: 'pointer', letterSpacing: '0.05em', textAlign: 'center', boxShadow: '0 4px 15px rgba(6, 182, 212, 0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}
                 >
-                  DOWNLOAD REPORT OF THIS CONTENT (PDF)
+                  <Shield sx={{ fontSize: 20 }} /> EXPORT FORENSIC EVIDENCE (.TXT)
                 </button>
                 <button
                   onClick={() => handleExportCSV(selectedReport)}

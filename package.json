@@ -1,0 +1,14 @@
+{
+    "name": "dcats-fullstack",
+    "version": "1.0.0",
+    "description": "DCATS Unified Development Environment",
+    "private": true,
+    "scripts": {
+        "frontend": "cd frontend/dcats-ui && npm start",
+        "backend": "cd backend/dcats_backend && python manage.py runserver localhost:8000",
+        "dev": "concurrently \"npm run backend\" \"npm run frontend\""
+    },
+    "devDependencies": {
+        "concurrently": "^8.2.2"
+    }
+}

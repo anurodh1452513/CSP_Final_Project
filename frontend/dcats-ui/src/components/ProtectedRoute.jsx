@@ -14,6 +14,9 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
   }
 
   if (!user) {
+    console.log('🔍 ProtectedRoute: No user found, redirecting to login. User state:', user);
+    console.log('🔍 ProtectedRoute: Available localStorage keys:', Object.keys(localStorage));
+    console.log('🔍 ProtectedRoute: Token exists:', localStorage.getItem('token') ? 'YES' : 'NO');
     return <Navigate to="/login" replace />;
   }
 

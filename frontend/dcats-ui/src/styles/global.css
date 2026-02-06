@@ -60,10 +60,10 @@
     --nav-border: rgba(6, 182, 212, 0.2);
     --footer-bg: #020617;
 
-    /* Text Colors */
-    --text-primary: #F8FAFC;
-    --text-secondary: #94A3B8;
-    --text-muted: #64748B;
+    /* Text Colors - Enhanced for Better Visibility */
+    --text-primary: #F1F5F9;
+    --text-secondary: #CBD5E1;
+    --text-muted: #94A3B8;
 
     /* Primary & Accents - Cyber Neon */
     --primary-color: #06B6D4;
@@ -174,4 +174,52 @@ body {
 .dark-theme {
     background-color: #020617;
     color: #F8FAFC;
+}
+
+/* Enhanced heading and text visibility in dark mode */
+.dark-theme h1,
+.dark-theme h2,
+.dark-theme h3,
+.dark-theme h4,
+.dark-theme h5,
+.dark-theme h6 {
+    color: #F1F5F9 !important;
+}
+
+.dark-theme p {
+    color: var(--text-primary);
+}
+
+/* Additional text visibility fixes for dark mode */
+.dark-theme label,
+.dark-theme span,
+.dark-theme strong,
+.dark-theme b,
+.dark-theme li {
+    color: inherit;
+}
+
+.dark-theme button {
+    color: inherit;
+}
+
+/* Ensure card text is visible */
+.dark-theme .card h1,
+.dark-theme .card h2,
+.dark-theme .card h3,
+.dark-theme .card h4,
+.dark-theme .card h5,
+.dark-theme .card h6,
+.dark-theme .static-card h1,
+.dark-theme .static-card h2,
+.dark-theme .static-card h3,
+.dark-theme .static-card h4,
+.dark-theme .static-card h5,
+.dark-theme .static-card h6 {
+    color: #F1F5F9 !important;
+}
+
+.dark-theme .card p,
+.dark-theme .static-card p {
+    color: #CBD5E1;
 }

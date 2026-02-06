@@ -202,3 +202,24 @@
   padding: 1.5rem;
   border-radius: 8px;
 }
+
+/* Hover Effects for Cards */
+.hover-card {
+  transition: all 0.3s ease !important;
+  cursor: pointer;
+}
+
+.hover-card:hover {
+  transform: translateY(-8px) !important;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15) !important;
+  border-color: var(--primary-color) !important;
+}
+
+/* Icon Box Hover Effects */
+.hover-card div:first-child {
+  transition: all 0.3s ease !important;
+}
+
+.hover-card:hover div:first-child {
+  transform: scale(1.1) !important;
+}

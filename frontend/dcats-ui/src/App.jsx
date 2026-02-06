@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider as CustomThemeProvider, ThemeContext } from './context/ThemeContext';
@@ -9,25 +9,25 @@ import 'react-toastify/dist/ReactToastify.css';
 import './styles/components/navbar.css';
 import './styles/global.css';
 
-// Pages
-import Home from './pages/Home';
-import About from './pages/About';
-import Login from './pages/Login';
-import Signup from './pages/Signup';
-import AdminPanel from './pages/AdminPanel';
-import Dashboard from './pages/Dashboard.jsx';
-import Scan from './pages/Scan.jsx';
-import Cases from './pages/CaseManagement.jsx';
-import Reports from './pages/Reports.jsx';
-import Security from './pages/Security';
-
-import { Box, ThemeProvider, createTheme, CssBaseline } from '@mui/material';
+// Components
+import LoadingSpinner from './components/LoadingSpinner';
 import Footer from './components/Footer';
 import ProtectedRoute from './components/ProtectedRoute';
 import ScrollToTop from './components/ScrollToTop';
 import GlobalShortcuts from './components/GlobalShortcuts';
 import BreadcrumbNav from './components/BreadcrumbNav';
-import ErrorBoundary from './components/ErrorBoundary';
+
+// Cache Manager for preventing legacy data issues
+import CacheManager from './utils/cacheManager';
+
+// Startup cache check - prevents legacy verdict data from persisting
+import { useStartupCacheCheck } from './hooks/useStartupCacheCheck';
+import { unregister as unregisterServiceWorker } from './serviceWorkerRegistration';
+
+import { Box, ThemeProvider, createTheme, CssBaseline } from '@mui/material';
+
+// Lazy-loaded Pages from routeConfig
+import { Home, About, Login, Signup, GitHubCallback, MicrosoftCallback, AdminPanel, Dashboard, Scan, Cases, Reports, Security } from './routeConfig';
 
 // Create Light Theme
 // Create Light Theme - Cyber Future Palette
@@ -149,33 +149,38 @@ function AppContent() {
   const { darkMode } = React.useContext(ThemeContext);
   const theme = darkMode ? darkTheme : lightTheme;
 
+  // Run startup cache validation to prevent legacy verdict data
+  useStartupCacheCheck();
+
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      <ErrorBoundary>
-        <Router>
-          <ScrollToTop />
-          <GlobalShortcuts />
-          <ToastContainer
-            position="top-right"
-            autoClose={3000}
-            hideProgressBar={false}
-            newestOnTop
-            closeOnClick
-            rtl={false}
-            pauseOnFocusLoss
-            draggable
-            pauseOnHover
-            theme={darkMode ? "dark" : "light"}
-          />
-          <div className={darkMode ? 'dark-theme' : 'light-theme'} style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
-            <Navbar />
-            <BreadcrumbNav />
-            <Box sx={{ flex: 1 }}>
+      <Router>
+        <ScrollToTop />
+        <GlobalShortcuts />
+        <ToastContainer
+          position="top-right"
+          autoClose={3000}
+          hideProgressBar={false}
+          newestOnTop
+          closeOnClick
+          rtl={false}
+          pauseOnFocusLoss
+          draggable
+          pauseOnHover
+          theme={darkMode ? "dark" : "light"}
+        />
+        <div className={darkMode ? 'dark-theme' : 'light-theme'} style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+          <Navbar />
+          <BreadcrumbNav />
+          <Box sx={{ flex: 1 }}>
+            <Suspense fallback={<LoadingSpinner fullScreen={false} />}>
               <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/signup" element={<Signup />} />
+                <Route path="/auth/github/callback" element={<GitHubCallback />} />
+                <Route path="/auth/microsoft/callback" element={<MicrosoftCallback />} />
                 <Route path="/admin" element={
                   <ProtectedRoute allowedRoles={['Admin']}>
                     <AdminPanel />
@@ -209,16 +214,34 @@ function AppContent() {
                 <Route path="/about" element={<About />} />
                 <Route path="*" element={<Navigate to="/" />} />
               </Routes>
-            </Box>
-            <Footer />
-          </div>
-        </Router>
-      </ErrorBoundary>
+            </Suspense>
+          </Box>
+          <Footer />
+        </div>
+      </Router>
     </ThemeProvider>
   );
 }
 
 function App() {
+  React.useEffect(() => {
+    // Initialize clean state on app start
+    CacheManager.initializeCleanState();
+
+    // Force unregister stale service workers
+    unregisterServiceWorker();
+
+    // Log app version for debugging
+    console.log(` DCATS App v${CacheManager.VERSION} started`);
+    console.log(` Started at: ${new Date().toISOString()}`);
+  }, []);
+
+  // Debug: Check if Google Client ID is loaded
+  React.useEffect(() => {
+    console.log('🔍 Google Client ID:', process.env.REACT_APP_GOOGLE_CLIENT_ID ? 'LOADED' : 'NOT FOUND');
+    console.log('🔍 Client ID value:', process.env.REACT_APP_GOOGLE_CLIENT_ID);
+  }, []);
+
   return (
     <GoogleOAuthProvider clientId={process.env.REACT_APP_GOOGLE_CLIENT_ID}>
       <AuthProvider>

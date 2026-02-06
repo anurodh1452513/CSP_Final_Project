@@ -17,6 +17,13 @@ class Report(models.Model):
         blank=True
     )
     created_at = models.DateTimeField(auto_now_add=True)
+    
+    # Phase 7: Legal Takedown Integration
+    takedown_draft = models.TextField(blank=True, null=True, help_text="Auto-generated legal takedown request draft")
+    legal_jurisdiction = models.CharField(max_length=50, blank=True, null=True, help_text="Detected legal jurisdiction (US, EU, etc.)")
 
     def __str__(self):
         return self.title
+
+
+

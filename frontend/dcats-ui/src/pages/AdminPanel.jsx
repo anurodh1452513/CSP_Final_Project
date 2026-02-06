@@ -5,9 +5,25 @@ import "../styles/pages/caseManagement.css";
 import { toast } from "react-toastify";
 import { ThemeContext } from "../context/ThemeContext";
 import AdminSkeleton from "../components/skeletons/AdminSkeleton";
+import CacheClearButton from "../components/CacheClearButton";
 
 const AdminPanel = () => {
     const { darkMode } = useContext(ThemeContext);
+
+    // Admin Page Color Palette - Amber/Orange Theme (Control & Management)
+    const adminPageColors = {
+        primary: '#F59E0B',      // Amber
+        secondary: '#F97316',    // Orange
+        accent: '#EAB308',       // Yellow
+        highlight: '#EF4444',    // Red
+        border: '#F59E0B',       // Amber border
+        bg: 'linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(249, 115, 22, 0.05))',
+        cardBorder: '2px solid #F59E0B',
+        success: '#10B981',
+        error: '#EF4444',
+        warning: '#F59E0B'
+    };
+
     const [activeTab, setActiveTab] = useState('users');
     const [users, setUsers] = useState([]);
     const [logs, setLogs] = useState([]);
@@ -42,6 +58,7 @@ const AdminPanel = () => {
         const isInitialLoad = users.length === 0 && logs.length === 0;
         if (isInitialLoad) setLoading(true);
         try {
+            console.log('[AdminPanel] Loading data...');
             const results = await Promise.allSettled([
                 getUsers(),
                 getLogs(),
@@ -49,16 +66,39 @@ const AdminPanel = () => {
                 getAdminStats()
             ]);
 
-            if (results[0].status === 'fulfilled') setUsers(results[0].value.data || []);
-            if (results[1].status === 'fulfilled') setLogs(results[1].value.data || []);
+            console.log('[AdminPanel] API Results:', {
+                users: results[0].status,
+                logs: results[1].status,
+                settings: results[2].status,
+                stats: results[3].status
+            });
+
+            if (results[0].status === 'fulfilled') {
+                console.log('[AdminPanel] Users data:', results[0].value.data);
+                console.log('[AdminPanel] Users count:', Array.isArray(results[0].value.data) ? results[0].value.data.length : 'Not an array');
+                setUsers(results[0].value.data || []);
+            } else {
+                console.error('[AdminPanel] Users fetch failed:', results[0].reason);
+            }
+
+            if (results[1].status === 'fulfilled') {
+                console.log('[AdminPanel] Logs data:', results[1].value.data);
+                console.log('[AdminPanel] Logs count:', Array.isArray(results[1].value.data) ? results[1].value.data.length : 'Not an array');
+                setLogs(results[1].value.data || []);
+            } else {
+                console.error('[AdminPanel] Logs fetch failed:', results[1].reason);
+            }
+
             if (results[2].status === 'fulfilled') setSettings(results[2].value.data);
             if (results[3].status === 'fulfilled') setStats(results[3].value.data);
 
             const failures = results.filter(r => r.status === 'rejected');
             if (failures.length > 0) {
+                console.warn('[AdminPanel] Failed requests:', failures);
                 toast.warning(`Some admin data could not be loaded (${failures.length} failed). Please refresh.`);
             }
         } catch (err) {
+            console.error('[AdminPanel] Load data error:', err);
             toast.error("Failed to load admin panel data. Please try again.");
         } finally {
             setLoading(false);
@@ -182,7 +222,7 @@ const AdminPanel = () => {
                 u.email,
                 u.username,
                 u.role,
-                u.last_login_ip || '192.168.1.' + (u.id % 255),
+                u.last_login_ip || 'Unknown',
                 formatDate(u.date_joined),
                 formatDate(u.last_login)
             ])
@@ -399,6 +439,24 @@ const AdminPanel = () => {
                             >
                                 🗑️ Delete All Scan History
                             </button>
+                        </div>
+
+                        {/* Cache Management Section */}
+                        <div className="card" style={{
+                            background: 'var(--card-bg)',
+                            padding: '1.5rem',
+                            borderRadius: '16px',
+                            border: '1px solid var(--border-color)',
+                            boxShadow: 'var(--shadow-sm)'
+                        }}>
+                            <h3 style={{ margin: '0 0 1rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                🗄️ Browser Cache Management
+                            </h3>
+                            <p style={{ margin: '0 0 1.5rem', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+                                Clear browser cache if old scans reappear, old verdict logic triggers automatically, or cached data loads unexpectedly.
+                                This will remove all locally stored data including localStorage, sessionStorage, service workers, and IndexedDB.
+                            </p>
+                            <CacheClearButton variant="contained" showIcon={true} />
                         </div>
 
                         <div className="card" style={{
@@ -621,7 +679,7 @@ const AdminPanel = () => {
                                                     {user.role}
                                                 </span>
                                             </td>
-                                            <td style={{ padding: '16px', color: '#637381', fontFamily: 'monospace', fontSize: '0.85rem' }}>{user.last_login_ip || '192.168.1.' + (user.id % 255)}</td>
+                                            <td style={{ padding: '16px', color: '#637381', fontFamily: 'monospace', fontSize: '0.85rem' }}>{user.last_login_ip || 'Unknown'}</td>
                                             <td style={{ padding: '16px', color: 'var(--text-secondary)' }}>{formatDate(user.date_joined)}</td>
                                             <td style={{ padding: '16px', color: 'var(--text-secondary)' }}>{formatDate(user.last_login)}</td>
                                             <td style={{ padding: '16px' }}>
@@ -732,7 +790,9 @@ const AdminPanel = () => {
                         <div className="card" style={{ background: 'var(--card-bg)', padding: '1.5rem', borderRadius: '16px', border: '1px solid var(--border-color)', boxShadow: 'var(--shadow-sm)' }}>
                             <h3 style={{ marginBottom: '1.5rem', color: 'var(--text-primary)' }}>Security Settings</h3>
                             {[
-                                { k: 'enable_2fa', l: 'Enable Two-Factor Authentication' },
+                                { k: 'enable_2fa', l: 'Enable Two-Factor Authentication (Global)' },
+                                { k: 'enforce_2fa_user', l: 'Enforce 2FA for User Role' },
+                                { k: 'enforce_2fa_investigator', l: 'Enforce 2FA for Investigator Role' },
                                 { k: 'password_reset_90_days', l: 'Require Password Reset (90 days)' },
                                 { k: 'session_timeout', l: 'Enable Session Timeout' }
                             ].map(({ k, l }) => (

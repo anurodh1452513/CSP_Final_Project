@@ -71,3 +71,6 @@ class SecurityEvent(models.Model):
     
     def __str__(self):
         return f"{self.event_type} ({self.severity}) at {self.timestamp}"
+
+
+

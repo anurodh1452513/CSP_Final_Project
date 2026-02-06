@@ -1,4 +1,9 @@
 /* Scan.css */
+
+/* =================================================================
+   Original scan page styles below
+   ================================================================= */
+
 .scan-header {
     text-align: center;
     padding: 2rem;
@@ -32,13 +37,13 @@
     border-radius: 8px;
     padding: 3rem;
     margin: 2rem 0;
-    transition: all 0.3s;
+    -webkit-transition: none !important;
+    transition: none !important;
     cursor: pointer;
     background: var(--upload-bg);
     position: relative;
 }
 
-.upload-box:hover,
 .upload-box.drag-over {
     border-color: var(--accent-blue);
     background: var(--upload-hover);
@@ -69,18 +74,14 @@
     font-weight: 600;
     border-radius: 6px;
     cursor: pointer;
-    transition: background 0.2s;
-}
-
-.upload-btn:hover {
-    background: var(--success);
-    filter: brightness(0.9);
-    transform: translateY(-2px);
+    -webkit-transition: none !important;
+    transition: none !important;
 }
 
 .upload-btn:disabled {
     background: var(--text-secondary);
     cursor: not-allowed;
+    -webkit-transform: none;
     transform: none;
 }
 
@@ -104,11 +105,8 @@
     align-items: flex-start;
     gap: 1rem;
     cursor: pointer;
-    transition: border-color 0.2s;
-}
-
-.option-card:hover {
-    border-color: var(--accent-blue);
+    -webkit-transition: none !important;
+    transition: none !important;
 }
 
 .option-checkbox {
@@ -131,7 +129,8 @@
 
 /* Results */
 .scan-results {
-    animation: fadeIn 0.5s ease;
+    -webkit-animation: none !important;
+    animation: none !important;
 }
 
 .result-header {
@@ -177,95 +176,21 @@
     border-radius: 8px;
 }
 
-@keyframes fadeIn {
-    from {
-        opacity: 0;
-        transform: translateY(20px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-@keyframes spin {
-    0% {
-        transform: rotate(0deg);
-    }
-
-    100% {
-        transform: rotate(360deg);
-    }
-}
-
-/* Modern Enhancements */
-@keyframes fadeInUp {
-    from {
-        opacity: 0;
-        transform: translateY(20px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-@keyframes pulse {
-
-    0%,
-    100% {
-        opacity: 1;
-    }
-
-    50% {
-        opacity: 0.7;
-    }
-}
-
-@keyframes gradient {
-    0% {
-        background-position: 0% 50%;
-    }
-
-    50% {
-        background-position: 100% 50%;
-    }
-
-    100% {
-        background-position: 0% 50%;
-    }
-}
-
-.hover-card {
-    animation: fadeInUp 0.6s ease-out;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.hover-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1) !important;
-}
-
-/* Glassmorphism effect for upload box */
+/* Glassmorphism effect for upload box - FIXED FOR SAFARI */
 .upload-box {
-    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);  /* Safari support */
+    backdrop-filter: blur(10px);          /* Modern browsers */
     background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05));
-    transition: all 0.4s ease;
-}
-
-.upload-box:hover {
-    background: var(--upload-hover);
-    border-color: var(--secondary-color);
-    box-shadow: 0 8px 32px rgba(37, 99, 235, 0.2);
+    -webkit-transition: none !important;
+    transition: none !important;
 }
 
 /* Animated gradient backgrounds */
 .gradient-bg {
     background: linear-gradient(-45deg, #667eea, #764ba2, #f093fb, #4facfe);
     background-size: 400% 400%;
-    animation: gradient 15s ease infinite;
+    -webkit-animation: none !important;
+    animation: none !important;
 }
 
 /* Smooth transitions for all interactive elements */
@@ -273,14 +198,170 @@ button,
 a,
 input,
 select {
-    transition: all 0.2s ease;
-}
-
-button:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    -webkit-transition: none !important;
+    transition: none !important;
 }
 
 button:active {
-    transform: translateY(0);
+    -webkit-transform: none !important;
+    transform: none !important;
+}
+
+/* Loading states */
+.loading {
+    -webkit-animation: none !important;
+    animation: none !important;
+}
+
+.spinner {
+    -webkit-animation: none !important;
+    animation: none !important;
+}
+
+/* =================================================================
+   Responsive design
+   ================================================================= */
+
+@media (max-width: 768px) {
+    .scan-container {
+        padding: 0 1rem 2rem;
+    }
+
+    .scan-upload-section {
+        padding: 2rem;
+    }
+
+    .upload-box {
+        padding: 2rem;
+    }
+
+    .result-grid {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+
+    .scan-options-grid {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+
+    .option-card {
+        padding: 1rem;
+    }
+
+    .result-card {
+        padding: 1rem;
+    }
+
+    .scan-header h1 {
+        font-size: 2rem;
+    }
+
+    .upload-icon {
+        font-size: 2.5rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .scan-container {
+        padding: 0 0.5rem 1rem;
+    }
+
+    .scan-upload-section {
+        padding: 1rem;
+    }
+
+    .upload-box {
+        padding: 1.5rem;
+    }
+
+    .scan-header h1 {
+        font-size: 1.8rem;
+    }
+
+    .upload-icon {
+        font-size: 2rem;
+    }
+
+    .option-card,
+    .result-card {
+        padding: 0.75rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .scan-header h1 {
+        font-size: 2rem;
+    }
+    
+    .upload-btn {
+        padding: 0.8rem 2rem;
+        font-size: 1rem;
+    }
+    
+    .auth-score {
+        font-size: 1.2rem;
+        padding: 0.4rem 1rem;
+    }
+}
+
+/* Static cards without hover effects */
+.static-card {
+  transition: none !important;
+  cursor: default !important;
+}
+
+.static-card:hover {
+  transform: none !important;
+  box-shadow: none !important;
+  border-color: var(--border-color) !important;
+}
+
+.static-card:hover div:first-child {
+  transform: none !important;
+}
+
+/* Disable hover motion on selected files container */
+.selected-files-container {
+  transform: none !important;
+  transition: none !important;
+}
+
+.selected-files-container:hover {
+  transform: none !important;
+}
+
+.selected-files-container * {
+  transform: none !important;
+  transition: none !important;
+}
+
+.selected-files-container *:hover {
+  transform: none !important;
+}
+
+/* Disable hover on file items */
+.file-item-static,
+.file-item-static *,
+.file-item-static div,
+.file-item-static div:first-child {
+  transform: none !important;
+  transition: none !important;
+}
+
+.file-item-static:hover,
+.file-item-static:hover *,
+.file-item-static:hover div,
+.file-item-static:hover div:first-child {
+  transform: none !important;
+}
+
+/* Also disable motion on parent upload section hover-card */
+.scan-upload-section.hover-card {
+  transition: none !important;
+}
+
+.scan-upload-section.hover-card:hover {
+  transform: none !important;
+  box-shadow: none !important;
 }

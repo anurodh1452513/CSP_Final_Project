@@ -9,3 +9,6 @@ router.register(r'notes', CaseNoteViewSet, basename='casenote')
 urlpatterns = [
     path('', include(router.urls)),
 ]
+
+
+

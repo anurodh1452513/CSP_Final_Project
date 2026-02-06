@@ -129,9 +129,10 @@
     box-shadow: 0 0 8px var(--authentic);
 }
 
-.status-dot.fake {
-    background: var(--suspicious);
-    box-shadow: 0 0 8px var(--suspicious);
+/* Binary verdict: AI_GENERATED (red) */
+.status-dot.ai_generated {
+    background: var(--error);
+    box-shadow: 0 0 8px var(--error);
 }
 
 .file-name {
@@ -437,8 +438,9 @@
     background: var(--authentic);
 }
 
-.legend-item .dot.suspicious {
-    background: var(--suspicious);
+/* Binary verdict: AI_GENERATED (red) */
+.legend-item .dot.ai_generated {
+    background: var(--error);
 }
 
 /* TREND ROW */
@@ -618,8 +620,9 @@
     color: var(--authentic);
 }
 
-.status-label.fake {
-    color: var(--suspicious);
+/* Binary verdict: AI_GENERATED (red) */
+.status-label.ai_generated {
+    color: var(--error);
 }
 
 .conf-col {
@@ -670,6 +673,7 @@
     left: 1.5rem;
     z-index: 1000;
     background: rgba(255, 255, 255, 0.9);
+    -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
     border: 1px solid rgba(0, 0, 0, 0.05);
     padding: 1.25rem 2rem;

@@ -1,23 +1,30 @@
-import React from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
+import { CircularProgress, Box } from '@mui/material';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider as CustomThemeProvider } from './context/ThemeContext';
 import ProtectedRoute from './components/ProtectedRoute';
+import CacheManager from './utils/cacheManager';
 
-// Pages
-import Login from './pages/Login';
-import Dashboard from './pages/Dashboard';
-import Scan from './pages/Scan';
-import Cases from './pages/Cases';
-import Reports from './pages/Reports';
-import Admin from './pages/Admin';
+// Lazy loaded pages
+const Login = lazy(() => import('./pages/Login'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Scan = lazy(() => import('./pages/Scan'));
+const Cases = lazy(() => import('./pages/Cases'));
+const Reports = lazy(() => import('./pages/Reports'));
+const Admin = lazy(() => import('./pages/Admin'));
 
 // Components
 import Navbar from './components/Navbar';
+import ChatWidget from './components/ChatWidget';
 
-import { GoogleOAuthProvider } from '@react-oauth/google';
+const LoadingFallback = () => (
+  <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
+    <CircularProgress />
+  </Box>
+);
 
 const theme = createTheme({
   palette: {
@@ -32,17 +39,22 @@ const theme = createTheme({
 });
 
 function App() {
-  const clientId = process.env.REACT_APP_GOOGLE_CLIENT_ID || "PLACEHOLDER_CLIENT_ID"; // Fallback to prevent crash if not set
+  // Auto-clear old cache on app initialization - DISABLED to prevent logout on refresh
+  // useEffect(() => {
+  //   CacheManager.initializeCleanState();
+  //   console.log('✓ Cache initialized');
+  // }, []);
 
   return (
     <CustomThemeProvider>
       <ThemeProvider theme={theme}>
         <CssBaseline />
         <AuthProvider>
-          <GoogleOAuthProvider clientId={clientId}>
-            <Router>
-              <div className="App">
-                <Navbar />
+          <Router>
+            <div className="App">
+              <Navbar />
+              <ChatWidget />
+              <Suspense fallback={<LoadingFallback />}>
                 <Routes>
                   <Route path="/login" element={<Login />} />
                   <Route
@@ -87,9 +99,9 @@ function App() {
                   />
                   <Route path="/" element={<Navigate to="/dashboard" replace />} />
                 </Routes>
-              </div>
-            </Router>
-          </GoogleOAuthProvider>
+              </Suspense>
+            </div>
+          </Router>
         </AuthProvider>
       </ThemeProvider>
     </CustomThemeProvider>

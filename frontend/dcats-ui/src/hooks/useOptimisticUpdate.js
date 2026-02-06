@@ -1,8 +1,11 @@
-import { useOptimistic, useCallback, useState } from 'react';
+import { useCallback, useState, useRef, useEffect } from 'react';
 
 /**
- * Custom hook for optimistic UI updates with React 19's useOptimistic()
+ * Custom hook for optimistic UI updates
  * Provides immediate UI feedback while API calls are pending
+ * 
+ * FIXED: Now uses useState instead of useOptimistic to prevent infinite loops
+ * when initialState changes frequently.
  * 
  * Example:
  * const [cases, updateCase] = useOptimisticUpdate(initialCases);
@@ -14,9 +17,24 @@ import { useOptimistic, useCallback, useState } from 'react';
  * );
  */
 export const useOptimisticUpdate = (initialState) => {
-  const [optimisticState, addOptimisticState] = useOptimistic(
-    initialState,
-    (state, action) => {
+  const [optimisticState, setOptimisticState] = useState(initialState);
+  const previousInitialRef = useRef(initialState);
+  
+  // Sync with external state changes, but only when initialState actually changes
+  useEffect(() => {
+    // Use JSON comparison to detect actual changes, not just reference changes
+    const prevJSON = JSON.stringify(previousInitialRef.current);
+    const currentJSON = JSON.stringify(initialState);
+    
+    if (prevJSON !== currentJSON) {
+      previousInitialRef.current = initialState;
+      setOptimisticState(initialState);
+    }
+  }, [initialState]);
+
+  const optimisticUpdate = useCallback((updateFn, action) => {
+    // Immediately update UI
+    setOptimisticState(state => {
       switch (action.type) {
         case 'UPDATE':
           return action.payload;
@@ -38,19 +56,15 @@ export const useOptimisticUpdate = (initialState) => {
         default:
           return state;
       }
-    }
-  );
-
-  const optimisticUpdate = useCallback((updateFn, action) => {
-    // Immediately update UI
-    addOptimisticState(action);
+    });
     
     // Execute API call
     return updateFn().catch((error) => {
-      // API error - state will revert automatically by React
+      // API error - revert to initial state
+      setOptimisticState(previousInitialRef.current);
       throw error;
     });
-  }, [addOptimisticState]);
+  }, []);
 
   return [optimisticState, optimisticUpdate, false];
 };
@@ -58,6 +72,8 @@ export const useOptimisticUpdate = (initialState) => {
 /**
  * Advanced hook for list-based optimistic updates
  * Handles add, update, delete operations with immediate UI feedback
+ * 
+ * FIXED: Now uses useState with stable reference tracking to prevent infinite loops
  * 
  * Example:
  * const { list, addItem, updateItem, removeItem } = useOptimisticList(initialCases);
@@ -82,43 +98,54 @@ export const useOptimisticUpdate = (initialState) => {
  * );
  */
 export const useOptimisticList = (initialList) => {
-  const [optimisticList, addOptimistic] = useOptimistic(initialList, (list, action) => {
-    switch (action.type) {
-      case 'ADD':
-        return [...list, action.payload];
-      case 'PATCH':
-        return list.map(item =>
-          (item.id || item._id) === action.id
-            ? { ...item, ...action.payload }
-            : item
-        );
-      case 'REMOVE':
-        return list.filter(item => (item.id || item._id) !== action.id);
-      default:
-        return list;
+  const [optimisticList, setOptimisticList] = useState(initialList || []);
+  const previousListRef = useRef(initialList);
+  
+  // Sync with external state changes using deep comparison
+  useEffect(() => {
+    const prevJSON = JSON.stringify(previousListRef.current);
+    const currentJSON = JSON.stringify(initialList);
+    
+    if (prevJSON !== currentJSON) {
+      previousListRef.current = initialList;
+      setOptimisticList(initialList || []);
     }
-  });
+  }, [initialList]);
 
   const addItem = useCallback((asyncFn, newItem) => {
-    addOptimistic({ type: 'ADD', payload: newItem });
+    setOptimisticList(list => [...list, newItem]);
     return asyncFn().catch((error) => {
+      // Revert on error
+      setOptimisticList(previousListRef.current || []);
       throw error;
     });
-  }, [addOptimistic]);
+  }, []);
 
   const updateItem = useCallback((asyncFn, itemId, updates) => {
-    addOptimistic({ type: 'PATCH', id: itemId, payload: updates });
+    setOptimisticList(list => 
+      list.map(item =>
+        (item.id || item._id) === itemId
+          ? { ...item, ...updates }
+          : item
+      )
+    );
     return asyncFn().catch((error) => {
+      // Revert on error
+      setOptimisticList(previousListRef.current || []);
       throw error;
     });
-  }, [addOptimistic]);
+  }, []);
 
   const removeItem = useCallback((asyncFn, itemId) => {
-    addOptimistic({ type: 'REMOVE', id: itemId });
+    setOptimisticList(list => 
+      list.filter(item => (item.id || item._id) !== itemId)
+    );
     return asyncFn().catch((error) => {
+      // Revert on error
+      setOptimisticList(previousListRef.current || []);
       throw error;
     });
-  }, [addOptimistic]);
+  }, []);
 
   return {
     list: optimisticList,
@@ -144,19 +171,25 @@ export const useOptimisticList = (initialList) => {
 export const useOptimisticForm = (initialFormState, onSuccess) => {
   const [isPending, setIsPending] = useState(false);
   const [formState, setFormState] = useState(initialFormState);
+  const initialFormRef = useRef(initialFormState);
+  
+  // Update ref when initialFormState changes
+  useEffect(() => {
+    initialFormRef.current = initialFormState;
+  }, [initialFormState]);
 
   const submitForm = useCallback(async (asyncFn) => {
     setIsPending(true);
     try {
       await asyncFn();
-      setFormState(initialFormState);
+      setFormState(initialFormRef.current);
       onSuccess?.();
     } catch (error) {
       throw error;
     } finally {
       setIsPending(false);
     }
-  }, [setFormState, initialFormState, onSuccess]);
+  }, [onSuccess]);
 
   return {
     formState,
@@ -170,6 +203,8 @@ export const useOptimisticForm = (initialFormState, onSuccess) => {
  * Hook for optimistic status toggles (e.g., approve/reject buttons)
  * Perfect for quick action buttons that need immediate feedback
  * 
+ * FIXED: Now uses useState instead of useOptimistic to prevent infinite loops
+ * 
  * Example:
  * const { toggleStatus, isLoading } = useOptimisticToggle(
  *   { status: 'pending' },
@@ -180,21 +215,35 @@ export const useOptimisticForm = (initialFormState, onSuccess) => {
  * await toggleStatus('approved');
  */
 export const useOptimisticToggle = (initialValue, apiCall) => {
-  const [value, setValue] = useOptimistic(initialValue);
+  const [value, setValue] = useState(initialValue);
   const [isLoading, setIsLoading] = useState(false);
+  const initialValueRef = useRef(initialValue);
+  
+  // Sync with external changes
+  useEffect(() => {
+    const prevJSON = JSON.stringify(initialValueRef.current);
+    const currentJSON = JSON.stringify(initialValue);
+    
+    if (prevJSON !== currentJSON) {
+      initialValueRef.current = initialValue;
+      setValue(initialValue);
+    }
+  }, [initialValue]);
 
   const toggleStatus = useCallback(async (newValue) => {
+    const previousValue = value;
     setIsLoading(true);
     setValue(newValue);
     try {
       await apiCall(newValue);
     } catch (error) {
-      // UI reverts automatically; you could also manually restore here
+      // Revert on error
+      setValue(previousValue);
       throw error;
     } finally {
       setIsLoading(false);
     }
-  }, [setValue, apiCall]);
+  }, [value, apiCall]);
 
   return {
     value,
@@ -202,4 +251,3 @@ export const useOptimisticToggle = (initialValue, apiCall) => {
     isLoading
   };
 };
-

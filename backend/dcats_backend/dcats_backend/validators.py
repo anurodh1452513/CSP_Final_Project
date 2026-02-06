@@ -49,3 +49,6 @@ def validate_scan_title(value):
     for char in harmful_chars:
         if char in value:
             raise ValidationError(f'Invalid character "{char}" in scan title')
+
+
+

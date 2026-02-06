@@ -1,7 +1,7 @@
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from django.db.models import Prefetch, Q
+from django.db.models import Prefetch, Q, QuerySet
 from .models import Case, CaseNote
 from .serializers import CaseSerializer, CaseNoteSerializer
 
@@ -9,14 +9,14 @@ class CaseViewSet(viewsets.ModelViewSet):
     serializer_class = CaseSerializer
     permission_classes = [permissions.IsAuthenticated]
 
-    def get_queryset(self):
+    def get_queryset(self) -> QuerySet:  # type: ignore[override]
         user = self.request.user
         # Optimize: Use select_related and prefetch_related to avoid N+1 queries
-        queryset = Case.objects.select_related('investigator').prefetch_related(
+        queryset: QuerySet[Case] = Case.objects.all().select_related('investigator').prefetch_related(
             Prefetch('notes', queryset=CaseNote.objects.select_related('author'))
         )
         
-        if user.role == 'ADMIN':
+        if hasattr(user, 'role') and getattr(user, 'role', None) == 'ADMIN':
             return queryset
         return queryset.filter(Q(investigator=user) | Q(status='OPEN'))
 
@@ -30,7 +30,7 @@ class CaseViewSet(viewsets.ModelViewSet):
         
         try:
             from scans.models import Scan
-            scan = Scan.objects.get(pk=scan_id)
+            scan = Scan.objects.get(pk=scan_id, is_deleted=False)
             case.linked_scans.add(scan)
             
             # Log the action
@@ -50,8 +50,8 @@ class CaseNoteViewSet(viewsets.ModelViewSet):
     serializer_class = CaseNoteSerializer
     permission_classes = [permissions.IsAuthenticated]
 
-    def get_queryset(self):
-        queryset = CaseNote.objects.select_related('case', 'author').filter(
+    def get_queryset(self) -> QuerySet:  # type: ignore[override]
+        queryset: QuerySet[CaseNote] = CaseNote.objects.all().select_related('case', 'author').filter(
             Q(case__investigator=self.request.user) | 
             Q(case__status='OPEN') | 
             Q(author=self.request.user)
@@ -72,3 +72,6 @@ class CaseNoteViewSet(viewsets.ModelViewSet):
             serializer.save(author=self.request.user, case=case)
         else:
             serializer.save(author=self.request.user)
+
+
+

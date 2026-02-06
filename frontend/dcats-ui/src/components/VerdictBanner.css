@@ -1,0 +1,47 @@
+/* VerdictBanner.css - Verdict Color Styles */
+
+.verdict-banner {
+    padding: 1.5rem;
+    border-radius: 8px;
+    margin-bottom: 1.5rem;
+    text-align: center;
+}
+
+.verdict-title {
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin: 0 0 0.5rem 0;
+}
+
+.verdict-reason {
+    font-size: 1rem;
+    margin: 0.5rem 0;
+    opacity: 0.9;
+}
+
+.verdict-note {
+    font-size: 0.85rem;
+    margin: 0.5rem 0 0 0;
+    opacity: 0.7;
+}
+
+.note-disclaimer {
+    font-style: italic;
+    font-size: 0.75rem;
+    display: block;
+    margin-top: 0.25rem;
+}
+
+/* 🔴 RED - AI Generated */
+.verdict-red {
+    background: rgba(229, 57, 53, 0.15);
+    border: 2px solid #e53935;
+    color: #e53935;
+}
+
+/* 🟢 GREEN - Authentic */
+.verdict-green {
+    background: rgba(67, 160, 71, 0.15);
+    border: 2px solid #43a047;
+    color: #43a047;
+}

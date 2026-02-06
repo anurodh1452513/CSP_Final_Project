@@ -186,3 +186,6 @@ class OSINTAlert(models.Model):
         if notes:
             self.notes = notes
         self.save()
+
+
+

@@ -16,6 +16,9 @@ import imagehash
 from PIL import Image
 import io
 import os
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 class PerceptualHasher:
@@ -58,7 +61,7 @@ class PerceptualHasher:
                 'ahash': ahash
             }
         except Exception as e:
-            print(f"Error computing hashes for {file_path}: {e}")
+            logger.error(f"Error computing hashes for {file_path}: {e}")
             return {
                 'phash': None,
                 'dhash': None,
@@ -91,7 +94,7 @@ class PerceptualHasher:
                 'ahash': ahash
             }
         except Exception as e:
-            print(f"Error computing hashes from bytes: {e}")
+            logger.error(f"Error computing hashes from bytes: {e}")
             return {
                 'phash': None,
                 'dhash': None,
@@ -118,7 +121,7 @@ class PerceptualHasher:
             h2 = imagehash.hex_to_hash(hash2)
             return h1 - h2
         except Exception as e:
-            print(f"Error calculating Hamming distance: {e}")
+            logger.error(f"Error calculating Hamming distance: {e}")
             return None
     
     @staticmethod
@@ -185,7 +188,7 @@ def extract_video_frame(video_path, frame_number=0):
             return Image.fromarray(frame_rgb)
         return None
     except Exception as e:
-        print(f"Error extracting video frame: {e}")
+        logger.error(f"Error extracting video frame: {e}")
         return None
 
 
@@ -244,5 +247,8 @@ def compute_video_hash(video_path, num_frames=5):
         
         return None
     except Exception as e:
-        print(f"Error computing video hash: {e}")
+        logger.error(f"Error computing video hash: {e}")
         return None
+
+
+

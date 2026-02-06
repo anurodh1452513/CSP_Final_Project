@@ -6,3 +6,6 @@ class ScansConfig(AppConfig):
 
     def ready(self):
         import scans.signals  # noqa: F401
+
+
+

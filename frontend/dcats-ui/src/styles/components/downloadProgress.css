@@ -1,0 +1,249 @@
+/* Download Progress Modal Styles */
+
+.download-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.75);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10000;
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.download-modal-content {
+  background: white;
+  border-radius: 20px;
+  max-width: 500px;
+  width: 90%;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  animation: slideUp 0.3s ease;
+  overflow: hidden;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(30px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.dark-theme .download-modal-content {
+  background: #1E293B;
+  color: #F1F5F9;
+}
+
+.download-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.5rem 2rem;
+  border-bottom: 1px solid rgba(139, 92, 246, 0.2);
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(124, 58, 237, 0.05));
+}
+
+.download-modal-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #8B5CF6;
+  letter-spacing: 0.5px;
+}
+
+.dark-theme .download-modal-title {
+  color: #A78BFA;
+}
+
+.download-modal-close {
+  background: transparent;
+  border: none;
+  color: #64748B;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  border-radius: 8px;
+  transition: all 0.2s ease;
+}
+
+.download-modal-close:hover {
+  background: rgba(139, 92, 246, 0.1);
+  color: #8B5CF6;
+}
+
+.download-modal-body {
+  padding: 3rem 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+/* Spinner Animation */
+.spinner-container {
+  width: 64px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1.5rem;
+}
+
+.download-spinner {
+  width: 48px;
+  height: 48px;
+  border: 4px solid rgba(139, 92, 246, 0.2);
+  border-top-color: #8B5CF6;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Status Text */
+.download-status-text {
+  margin-bottom: 2rem;
+}
+
+.download-status-text h4 {
+  margin: 0 0 0.5rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #1E293B;
+}
+
+.dark-theme .download-status-text h4 {
+  color: #F1F5F9;
+}
+
+.download-filename {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #64748B;
+  font-family: 'Courier New', monospace;
+  word-break: break-all;
+}
+
+.dark-theme .download-filename {
+  color: #94A3B8;
+}
+
+/* Progress Bar */
+.download-progress-container {
+  width: 100%;
+  margin-top: 1rem;
+}
+
+.download-progress-bar {
+  width: 100%;
+  height: 12px;
+  background: rgba(139, 92, 246, 0.1);
+  border-radius: 6px;
+  overflow: hidden;
+  margin-bottom: 0.75rem;
+}
+
+.download-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #8B5CF6, #7C3AED);
+  border-radius: 6px;
+  transition: width 0.3s ease;
+  box-shadow: 0 0 10px rgba(139, 92, 246, 0.5);
+}
+
+.download-progress-text {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #8B5CF6;
+  font-family: 'Courier New', monospace;
+}
+
+.dark-theme .download-progress-text {
+  color: #A78BFA;
+}
+
+/* Error Message */
+.download-error-message {
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  border-radius: 12px;
+  padding: 1rem;
+  margin-top: 1rem;
+  width: 100%;
+}
+
+.download-error-message p {
+  margin: 0;
+  color: #EF4444;
+  font-size: 0.9rem;
+}
+
+.dark-theme .download-error-message {
+  background: rgba(239, 68, 68, 0.2);
+}
+
+/* Done Button */
+.download-done-btn {
+  margin-top: 2rem;
+  padding: 12px 32px;
+  background: linear-gradient(135deg, #8B5CF6, #7C3AED);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+}
+
+.download-done-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(139, 92, 246, 0.5);
+}
+
+.download-done-btn:active {
+  transform: translateY(0);
+}
+
+/* Responsive Design */
+@media (max-width: 600px) {
+  .download-modal-content {
+    width: 95%;
+  }
+
+  .download-modal-header {
+    padding: 1rem 1.5rem;
+  }
+
+  .download-modal-body {
+    padding: 2rem 1.5rem;
+  }
+
+  .download-status-text h4 {
+    font-size: 1.25rem;
+  }
+}

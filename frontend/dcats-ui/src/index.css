@@ -25,6 +25,16 @@ h6 {
   /* No shadows for sharp text */
 }
 
+/* Ensure headings are always visible in dark mode */
+.dark-theme h1,
+.dark-theme h2,
+.dark-theme h3,
+.dark-theme h4,
+.dark-theme h5,
+.dark-theme h6 {
+  color: #F1F5F9 !important;
+}
+
 a {
   text-decoration: none;
   color: var(--primary-color);
@@ -39,13 +49,6 @@ a:hover {
 .hover-card {
   background: var(--card-bg);
   border: 1px solid var(--border-color);
-  transition: all var(--transition-medium);
-}
-
-.hover-card:hover {
-  transform: translateY(-4px);
-  border-color: var(--primary-color);
-  box-shadow: var(--shadow-lg);
 }
 
 /* Animations - Stable & Precise */
@@ -118,4 +121,39 @@ input::-webkit-credentials-auto-fill-button {
   pointer-events: none;
   position: absolute;
   right: 0;
+}
+
+/* External Agent Attributions */
+.external-sources {
+  margin-top: 12px;
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.external-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.external-chip {
+  font-size: 0.65rem;
+  font-weight: 600;
+  padding: 4px 8px;
+  background: var(--surface-light);
+  color: var(--text-secondary);
+  border-radius: 4px;
+  border: 1px solid var(--border-color);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  transition: all var(--transition-fast);
+}
+
+.external-chip:hover {
+  background: var(--primary-color);
+  color: white;
+  border-color: var(--primary-color);
 }

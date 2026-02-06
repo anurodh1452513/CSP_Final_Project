@@ -47,3 +47,6 @@ def decrypt_file_for_access(file_path):
         encrypted_data = f.read()
     
     return decrypt_forensic_data(encrypted_data)
+
+
+

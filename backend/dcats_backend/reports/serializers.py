@@ -10,7 +10,7 @@ class ReportSerializer(serializers.ModelSerializer):
     # Dynamic fields from linked Scan (Frontend expectation)
     name = serializers.SerializerMethodField()
     investigator = serializers.ReadOnlyField(source='generated_by.username')
-    date = serializers.DateTimeField(source='created_at', format='%Y-%m-%d %H:%M')
+    date = serializers.DateTimeField(source='created_at', format='%Y-%m-%d %H:%M')  # type: ignore[arg-type]
     metadata = serializers.SerializerMethodField()
     aiResults = serializers.SerializerMethodField()
     osint = serializers.SerializerMethodField()
@@ -42,7 +42,8 @@ class ReportSerializer(serializers.ModelSerializer):
             'score': obj.scan.ai_score,
             'indicators': obj.scan.manipulation_indicators,
             'ela_metrics': ai_tool_data.get('ela_metrics'),
-            'external_data': ai_tool_data.get('external_data')
+            'external_data': ai_tool_data.get('external_data'),
+            'contextual_assessment': obj.scan.result.get('contextual_assessment', {})
         }
     
     def get_osint(self, obj):
@@ -52,7 +53,7 @@ class ReportSerializer(serializers.ModelSerializer):
     def get_conclusions(self, obj):
         if not obj.scan: return obj.content
         name = obj.scan.scan_title or obj.scan.file_name
-        return f"Forensic analysis of {name} identifies status as {obj.scan.status}. Confirmed via Neural Synthetic Analysis with {obj.scan.ai_score*100}% probability."
+        return f"Forensic analysis of {name} identifies status as {obj.scan.status}. Confirmed via Neural Synthetic Analysis with {obj.scan.ai_score:.1f}% probability."
 
     def get_status(self, obj):
         return obj.scan.status if obj.scan else "FINAL"
@@ -71,3 +72,6 @@ class ReportSerializer(serializers.ModelSerializer):
                 return request.build_absolute_uri(obj.scan.file.url)
             return obj.scan.file.url
         return None
+
+
+

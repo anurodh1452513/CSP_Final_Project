@@ -183,3 +183,6 @@ class SecurityEventViewSet(viewsets.ReadOnlyModelViewSet):
             'unresolved_count': unresolved_count,
             'total_events': SecurityEvent.objects.count()
         })
+
+
+

@@ -17,26 +17,74 @@ export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(localStorage.getItem('token'));
 
   useEffect(() => {
+    let isMounted = true;
+
     if (token) {
+      setLoading(true);
       // Verify token and get user info
       api.get('v1/users/me/')
         .then(response => {
-          setUser(response.data);
+          if (isMounted) {
+            setUser(response.data);
+            setLoading(false);
+          }
         })
-        .catch(() => {
-          logout();
-        })
-        .finally(() => {
-          setLoading(false);
+        .catch(error => {
+          console.error("Session verification failed:", error);
+
+          // Only logout on authentication errors, not network errors
+          if (error.response && (error.response.status === 401 || error.response.status === 403)) {
+            console.log("Authentication failed - logging out");
+            if (isMounted) {
+              logout();
+              setLoading(false);
+            }
+          } else {
+            // Network errors or other issues - don't logout
+            console.log("Network or server error - keeping user logged in");
+            if (!error.response && isMounted) {
+              const { toast } = require('react-toastify');
+              toast.warning(`Connection issue: ${error.message}. You remain logged in.`);
+            }
+            if (isMounted) {
+              setLoading(false);
+            }
+          }
         });
     } else {
       setLoading(false);
     }
+
+    return () => { isMounted = false; };
   }, [token]);
+
+  const refreshToken = async () => {
+    try {
+      const refresh = localStorage.getItem('refreshToken');
+      if (!refresh) {
+        throw new Error('No refresh token available');
+      }
+
+      const response = await api.post('token/refresh/', { refresh });
+      const { access } = response.data;
+
+      localStorage.setItem('token', access);
+      setToken(access);
+
+      return access;
+    } catch (error) {
+      console.error('Token refresh failed:', error);
+      // Only logout on authentication errors, not network issues
+      if (error.response && (error.response.status === 401 || error.response.status === 403)) {
+        logout();
+      }
+      throw error;
+    }
+  };
 
   const login = async (email, password, role = 'USER') => {
     try {
-      const response = await api.post('/token/', {
+      const response = await api.post('token/', {
         email,
         password,
         role
@@ -70,24 +118,14 @@ export const AuthProvider = ({ children }) => {
       setUser(userData);
       return { success: true, role: userData.role };
     } catch (error) {
-      // Enhanced error handling
-      if (error.response) {
-        // Server responded with error status
-        const errorMessage = error.response.data?.error || error.response.data?.detail || `Login failed: ${error.response.status}`;
-        throw new Error(errorMessage);
-      } else if (error.request) {
-        // Network error
-        throw new Error('Network error: Unable to connect to server. Please check your connection.');
-      } else {
-        // Other error
-        throw new Error(error.message || 'An unexpected error occurred during login');
-      }
+      // Propagation: Throw the error object directly so the calling component can check error.response
+      throw error;
     }
   };
 
   const verify2FA = async (email, code) => {
     try {
-      const response = await api.post('/token/verify-2fa/', {
+      const response = await api.post('token/verify-2fa/', {
         email,
         code
       });
@@ -109,15 +147,7 @@ export const AuthProvider = ({ children }) => {
       setUser(userData);
       return { success: true, role: userData.role };
     } catch (error) {
-      // Enhanced error handling
-      if (error.response) {
-        const errorMessage = error.response.data?.error || error.response.data?.detail || `2FA verification failed: ${error.response.status}`;
-        throw new Error(errorMessage);
-      } else if (error.request) {
-        throw new Error('Network error: Unable to connect to server. Please check your connection.');
-      } else {
-        throw new Error(error.message || 'An unexpected error occurred during 2FA verification');
-      }
+      throw error;
     }
   };
 
@@ -125,9 +155,9 @@ export const AuthProvider = ({ children }) => {
 
   const googleLogin = async (credential, role = 'USER') => {
     try {
-      const response = await api.post('/token/google/', {
+      const response = await api.post('token/google/', {
         token: credential,
-        role
+        role: role.toUpperCase()
       });
 
       // Check if response exists and has data
@@ -135,40 +165,96 @@ export const AuthProvider = ({ children }) => {
         throw new Error('Invalid response from server');
       }
 
-      if (response.data.two_factor_required) {
+      // Since 2FA is disabled, handle direct login
+      if (response.data.access && response.data.user) {
+        const { access, refresh, user } = response.data;
+
+        // Store tokens
+        localStorage.setItem('token', access);
+        localStorage.setItem('refreshToken', refresh);
+
+        // Update user state
+        setUser(user);
+        setToken(access);
+
         return {
-          twoFactorRequired: true,
-          email: response.data.email || '',
-          isEmailOtp: response.data.is_email_otp || false,
-          debug_otp: response.data.debug_otp
+          success: true,
+          role: user.role,
+          user: user
         };
       }
 
-      // Validate required fields for successful login
-      if (!response.data.access || !response.data.user) {
-        throw new Error('Invalid Google login response: missing access token or user data');
-      }
-
-      const { access, refresh, user: userData } = response.data;
-      localStorage.setItem('token', access);
-      localStorage.setItem('refreshToken', refresh);
-      setToken(access);
-      setUser(userData);
-      return { success: true, role: userData.role };
+      throw new Error('Invalid login response');
     } catch (error) {
-      // Enhanced error handling
-      if (error.response) {
-        const errorMessage = error.response.data?.error || error.response.data?.detail || `Google login failed: ${error.response.status}`;
-        throw new Error(errorMessage);
-      } else if (error.request) {
-        throw new Error('Network error: Unable to connect to server. Please check your connection.');
-      } else {
-        throw new Error(error.message || 'An unexpected error occurred during Google login');
+      console.error('Google login error:', error);
+      throw error;
+    }
+  };
+
+  const githubLogin = async (code, role = 'USER') => {
+    try {
+      const response = await api.post('token/github/', {
+        code: code,
+        role: role.toUpperCase()
+      });
+
+      if (response.data.access && response.data.user) {
+        const { access, refresh, user } = response.data;
+        localStorage.setItem('token', access);
+        localStorage.setItem('refreshToken', refresh);
+        setUser(user);
+        setToken(access);
+        return { success: true, role: user.role, user: user };
       }
+      throw new Error('Invalid login response');
+    } catch (error) {
+      console.error('GitHub login error:', error);
+      throw error;
+    }
+  };
+
+  const microsoftLogin = async (code, role = 'USER') => {
+    try {
+      const response = await api.post('token/microsoft/', {
+        code: code,
+        role: role.toUpperCase()
+      });
+
+      if (response.data.access && response.data.user) {
+        const { access, refresh, user } = response.data;
+        localStorage.setItem('token', access);
+        localStorage.setItem('refreshToken', refresh);
+        setUser(user);
+        setToken(access);
+        return { success: true, role: user.role, user: user };
+      }
+      throw new Error('Invalid login response');
+    } catch (error) {
+      console.error('Microsoft login error:', error);
+      throw error;
+    }
+  };
+
+  const signup = async (name, email, password, role = 'USER') => {
+    try {
+      const response = await api.post('v1/users/', {
+        full_name: name,
+        email,
+        password,
+        role
+      });
+      return response.data;
+    } catch (error) {
+      throw error;
     }
   };
 
   const logout = () => {
+    console.log('🔍 LOGOUT TRIGGERED - Stack trace:', new Error().stack);
+    console.log('🔍 LOGOUT TRIGGERED - Current token:', localStorage.getItem('token') ? 'exists' : 'missing');
+    console.log('🔍 LOGOUT TRIGGERED - Current user:', user ? 'exists' : 'missing');
+
+    // Clear authentication tokens
     localStorage.removeItem('token');
     localStorage.removeItem('refreshToken');
     setToken(null);
@@ -189,10 +275,14 @@ export const AuthProvider = ({ children }) => {
     token,
     loading,
     login,
+    signup,
     verify2FA,
     verify2FALogin,
     googleLogin,
+    githubLogin,
+    microsoftLogin,
     logout,
+    refreshToken,
     isAdmin,
     isInvestigator
   };

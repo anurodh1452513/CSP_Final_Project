@@ -22,21 +22,21 @@ class AuditLogAdmin(admin.ModelAdmin):
     def user_email(self, obj):
         """Display user email"""
         return obj.user.email if obj.user else 'N/A'
-    user_email.short_description = 'User Email'
-    user_email.admin_order_field = 'user__email'
+    user_email.short_description = 'User Email'  # type: ignore[attr-defined]
+    user_email.admin_order_field = 'user__email'  # type: ignore[attr-defined]
     
     def user_role(self, obj):
         """Display user role"""
         return obj.user.role if obj.user else 'N/A'
-    user_role.short_description = 'Role'
-    user_role.admin_order_field = 'user__role'
+    user_role.short_description = 'Role'  # type: ignore[attr-defined]
+    user_role.admin_order_field = 'user__role'  # type: ignore[attr-defined]
     
     def login_method(self, obj):
         """Extract login method from changes"""
         if obj.changes and isinstance(obj.changes, dict):
             return obj.changes.get('login_method', 'N/A')
         return 'N/A'
-    login_method.short_description = 'Login Method'
+    login_method.short_description = 'Login Method'  # type: ignore[attr-defined]
     
     def success_status(self, obj):
         """Extract success status from changes"""
@@ -47,7 +47,7 @@ class AuditLogAdmin(admin.ModelAdmin):
             elif success is False:
                 return '✗ Failed/Pending'
         return 'N/A'
-    success_status.short_description = 'Status'
+    success_status.short_description = 'Status'  # type: ignore[attr-defined]
     
     def has_add_permission(self, request):
         """Prevent manual creation of audit logs"""
@@ -93,15 +93,15 @@ class SecurityEventAdmin(admin.ModelAdmin):
     def user_email(self, obj):
         """Display user email"""
         return obj.user.email if obj.user else 'N/A'
-    user_email.short_description = 'User Email'
-    user_email.admin_order_field = 'user__email'
+    user_email.short_description = 'User Email'  # type: ignore[attr-defined]
+    user_email.admin_order_field = 'user__email'  # type: ignore[attr-defined]
     
     def description_preview(self, obj):
         """Show truncated description"""
         if len(obj.description) > 100:
             return obj.description[:100] + '...'
         return obj.description
-    description_preview.short_description = 'Description'
+    description_preview.short_description = 'Description'  # type: ignore[attr-defined]
     
     def has_add_permission(self, request):
         """Prevent manual creation of security events"""
@@ -110,3 +110,6 @@ class SecurityEventAdmin(admin.ModelAdmin):
     def has_delete_permission(self, request, obj=None):
         """Only superusers can delete security events"""
         return request.user.is_superuser
+
+
+

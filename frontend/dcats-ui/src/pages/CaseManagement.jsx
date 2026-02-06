@@ -10,6 +10,20 @@ import { useOptimisticList } from "../hooks/useOptimisticUpdate";
 import { AuthContext } from '../context/AuthContext';
 import { ThemeContext } from '../context/ThemeContext';
 
+// Case Management Page Color Palette - Rose/Pink Theme (Investigation & Tracking)
+const casePageColors = {
+  primary: '#EC4899',      // Pink
+  secondary: '#F43F5E',    // Rose
+  accent: '#FB7185',       // Light Rose
+  highlight: '#BE185D',    // Deep Pink
+  border: '#EC4899',       // Pink border
+  bg: 'linear-gradient(135deg, rgba(236, 72, 153, 0.1), rgba(244, 63, 94, 0.05))',
+  cardBorder: '2px solid #EC4899',
+  success: '#10B981',
+  error: '#EF4444',
+  warning: '#F59E0B'
+};
+
 
 const CaseManagement = () => {
   const [loading, setLoading] = useState(true);
@@ -170,14 +184,14 @@ const CaseManagement = () => {
             textShadow: darkMode ? '0 0 30px rgba(6, 182, 212, 0.2)' : 'none'
           }}>Case <span style={{ background: 'var(--grad-primary)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Management</span></h1>
           <p style={{ color: '#94A3B8', fontSize: '1.2rem', fontWeight: 500, display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#6366F1', boxShadow: darkMode ? '0 0 10px #6366F1' : 'none' }}></span>
+            <span style={{ width: 8, height: 8, borderRadius: '50%', background: casePageColors.primary, boxShadow: darkMode ? `0 0 10px ${casePageColors.primary}` : 'none' }}></span>
             Track and manage advanced investigation cases through neural archives
           </p>
         </div>
         <button
           onClick={() => setShowCreateModal(true)}
           style={{
-            background: 'linear-gradient(135deg, #06B6D4 0%, #6366F1 100%)',
+            background: `linear-gradient(135deg, ${casePageColors.primary} 0%, ${casePageColors.secondary} 100%)`,
             color: 'white',
             border: 'none',
             padding: '12px 28px',
@@ -187,7 +201,7 @@ const CaseManagement = () => {
             alignItems: 'center',
             gap: '12px',
             cursor: 'pointer',
-            boxShadow: '0 8px 20px rgba(6, 182, 212, 0.3)',
+            boxShadow: `0 8px 20px ${casePageColors.primary}50`,
             transition: 'all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
             textTransform: 'capitalize',
             letterSpacing: '0.01em'
@@ -436,9 +450,9 @@ const CaseManagement = () => {
                     {/* Case Core */}
                     <div style={{
                       width: '64px', height: '64px', borderRadius: '50%',
-                      background: 'linear-gradient(135deg, #6366F1 0%, #4F46E5 100%)',
+                      background: `linear-gradient(135deg, ${casePageColors.primary} 0%, ${casePageColors.highlight} 100%)`,
                       color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontWeight: 800, fontSize: '0.75rem', boxShadow: '0 0 20px rgba(99, 102, 241, 0.4)',
+                      fontWeight: 800, fontSize: '0.75rem', boxShadow: `0 0 20px ${casePageColors.primary}66`,
                       textAlign: 'center', border: '2px solid rgba(255,255,255,0.2)'
                     }}>INVESTIGATION<br />CORE</div>
 
@@ -448,9 +462,9 @@ const CaseManagement = () => {
                         <div style={{ width: '20px', height: '1px', background: 'var(--divider)' }} />
                         <div style={{
                           padding: '10px 16px', borderRadius: '14px',
-                          background: scan.status === 'FAKE' ? 'var(--error-bg)' : 'var(--info-bg)',
-                          border: `1px solid ${scan.status === 'FAKE' ? 'var(--error)' : 'var(--info)'}`,
-                          color: scan.status === 'FAKE' ? 'var(--error)' : 'var(--info)',
+                          background: scan.status === 'AI_GENERATED' ? 'var(--error-bg)' : 'var(--info-bg)',
+                          border: `1px solid ${scan.status === 'AI_GENERATED' ? 'var(--error)' : 'var(--info)'}`,
+                          color: scan.status === 'AI_GENERATED' ? 'var(--error)' : 'var(--info)',
                           fontSize: '0.8rem', fontWeight: 700, boxShadow: 'var(--shadow-sm)'
                         }}>
                           {scan.scan_title || 'Evidence Node'}

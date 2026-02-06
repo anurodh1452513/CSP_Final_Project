@@ -23,13 +23,13 @@ const PropagationTimeline = ({ propagationData }) => {
         return '#6B7280';
     };
 
+    // PPO-2.0 Binary Verdict System: Only AUTHENTIC (green) or AI_GENERATED (red)
     const getStatusColor = (status) => {
-        switch (status) {
-            case 'AUTHENTIC': return '#10B981';
-            case 'SUSPICIOUS': return '#F59E0B';
-            case 'FAKE': return '#EF4444';
-            default: return '#6B7280';
+        // Only AUTHENTIC gets green, everything else defaults to red per PPO-2.0
+        if (status === 'AUTHENTIC') {
+            return '#10B981';  // Green
         }
+        return '#EF4444';  // Red (AI_GENERATED or unknown)
     };
 
     const formatTimestamp = (timestamp) => {

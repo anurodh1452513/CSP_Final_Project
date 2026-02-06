@@ -50,6 +50,17 @@ class Case(models.Model):
         self.archived_at = timezone.now()
         self.save()
 
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        # Invalidate dashboard cache for this investigator
+        if self.investigator_id:
+            try:
+                from django.core.cache import cache
+                cache_key = f"dashboard_stats_{self.investigator_id}"
+                cache.delete(cache_key)
+            except:
+                pass
+
 class CaseNote(models.Model):
     case = models.ForeignKey(Case, on_delete=models.CASCADE, related_name='notes')
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
@@ -65,3 +76,6 @@ class CaseNote(models.Model):
 
     def __str__(self):
         return f"Note on {self.case.title} by {self.author.email if self.author else 'External'}"
+
+
+
